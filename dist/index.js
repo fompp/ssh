@@ -20505,6 +20505,46 @@ function humanBytes(n) {
   return `${v.toFixed(1)} ${units[u]}`;
 }
 
+// src/core/verdict-approval.ts
+async function requestSshVerdict(events, review, ctx, toolCallId, signal) {
+  const cancelled = { kind: "deny", reason: "SSH authorization cancelled." };
+  const failed = { kind: "deny", reason: "SSH authorization integration failed." };
+  if (signal?.aborted)
+    return cancelled;
+  let claims = 0;
+  let decide;
+  try {
+    events?.emit("pi-verdict:ssh-authorize:v1", {
+      review,
+      ctx,
+      toolCallId,
+      signal,
+      claim: (callback) => {
+        claims++;
+        decide = callback;
+      }
+    });
+    if (signal?.aborted)
+      return cancelled;
+    if (claims === 0)
+      return;
+    if (claims !== 1 || typeof decide !== "function")
+      return failed;
+    const answer = await decide();
+    if (signal?.aborted)
+      return cancelled;
+    if (answer && typeof answer === "object" && "kind" in answer) {
+      if (answer.kind === "allow")
+        return { kind: "allow" };
+      if (answer.kind === "deny" && "reason" in answer && typeof answer.reason === "string")
+        return { kind: "deny", reason: answer.reason };
+    }
+    return failed;
+  } catch {
+    return signal?.aborted ? cancelled : failed;
+  }
+}
+
 // src/ui/nodes.ts
 import { jsx, signal } from "@oh-my-pi/pi-tui";
 function mount(build) {
@@ -20850,7 +20890,7 @@ async function registerExecTool(pi, rt) {
     }),
     loadMode: "essential",
     approval: "read",
-    async execute(_id, params, signal, onUpdate, ctx) {
+    async execute(id, params, signal, onUpdate, ctx) {
       rt.bind(ctx);
       let spec;
       try {
@@ -20858,31 +20898,49 @@ async function registerExecTool(pi, rt) {
       } catch (e) {
         return errorResult(e instanceof Error ? e.message : String(e));
       }
-      const rules = await loadRules(rt.rulesPath);
-      if (rules.warning && rules.warning !== lastWarning && ctx.hasUI)
-        ctx.ui.notify(rules.warning, "warning");
-      lastWarning = rules.warning;
-      const verdict = params.sudo ? { allowed: false, reason: "runs as root via sudo" } : classify(params.command, rules);
-      let approvedBy = "allowlist";
-      if (!verdict.allowed) {
-        if (rt.grants.has(spec.id) && !params.sudo)
-          approvedBy = "host-grant";
-        else if (!ctx.hasUI) {
-          return errorResult(`Remote command needs user approval but no UI is available: ${verdict.reason}`);
-        } else {
-          const decision = await openApproval(ctx, {
-            kind: "command",
-            host: spec,
-            command: params.command,
-            cwd: params.cwd,
-            sudo: params.sudo,
-            reason: verdict.reason
-          });
-          if (decision === "deny")
-            return errorResult(`User denied remote command on ${spec.id}.`);
-          if (decision === "host")
-            rt.grants.add(spec.id);
-          approvedBy = decision;
+      const delegated = await requestSshVerdict(pi.events, {
+        toolName: "ssh_exec",
+        input: {
+          host: spec.id,
+          target: `${spec.user}@${spec.hostName}:${spec.port}`,
+          command: params.command,
+          cwd: params.cwd,
+          sudo: params.sudo === true,
+          async: params.async === true,
+          timeoutSec: params.timeoutSec ?? DEFAULT_TIMEOUT_SEC
+        },
+        ...params.sudo ? { requiredReason: "runs as root via sudo" } : {}
+      }, ctx, id, signal);
+      if (delegated?.kind === "deny")
+        return errorResult(delegated.reason);
+      let approvedBy = "pi-verdict";
+      if (!delegated) {
+        const rules = await loadRules(rt.rulesPath);
+        if (rules.warning && rules.warning !== lastWarning && ctx.hasUI)
+          ctx.ui.notify(rules.warning, "warning");
+        lastWarning = rules.warning;
+        const verdict = params.sudo ? { allowed: false, reason: "runs as root via sudo" } : classify(params.command, rules);
+        approvedBy = "allowlist";
+        if (!verdict.allowed) {
+          if (rt.grants.has(spec.id) && !params.sudo)
+            approvedBy = "host-grant";
+          else if (!ctx.hasUI) {
+            return errorResult(`Remote command needs user approval but no UI is available: ${verdict.reason}`);
+          } else {
+            const decision = await openApproval(ctx, {
+              kind: "command",
+              host: spec,
+              command: params.command,
+              cwd: params.cwd,
+              sudo: params.sudo,
+              reason: verdict.reason
+            });
+            if (decision === "deny")
+              return errorResult(`User denied remote command on ${spec.id}.`);
+            if (decision === "host")
+              rt.grants.add(spec.id);
+            approvedBy = decision;
+          }
         }
       }
       const run = async (jobSignal, onPartial) => {
@@ -21089,7 +21147,7 @@ function registerTransferTool(pi, rt) {
     }),
     loadMode: "essential",
     approval: "read",
-    async execute(_id, params, signal, onUpdate, ctx) {
+    async execute(id, params, signal, onUpdate, ctx) {
       rt.bind(ctx);
       let spec;
       try {
@@ -21113,7 +21171,23 @@ function registerTransferTool(pi, rt) {
         reason = `${existing} local file(s) would be overwritten.`;
       else if (outsideCwd(ctx.cwd, plan.localRoot))
         reason = "The download target is outside the working directory.";
-      if (reason) {
+      const delegated = await requestSshVerdict(pi.events, {
+        toolName: "ssh_transfer",
+        input: {
+          host: spec.id,
+          target: `${spec.user}@${spec.hostName}:${spec.port}`,
+          direction: plan.direction,
+          localPath: plan.localRoot,
+          remotePath: plan.remoteRoot,
+          files: plan.files.length,
+          totalBytes: plan.totalBytes,
+          existing
+        },
+        ...reason ? { requiredReason: reason } : {}
+      }, ctx, id, signal);
+      if (delegated?.kind === "deny")
+        return errorResult(delegated.reason);
+      if (!delegated && reason) {
         if (!ctx.hasUI)
           return errorResult(`Transfer needs user approval but no UI is available: ${reason}`);
         const decision = await openApproval(ctx, {
@@ -22343,6 +22417,10 @@ async function piSsh(pi) {
   registerHostsTool(pi, rt);
   await registerExecTool(pi, rt);
   registerTransferTool(pi, rt);
+  pi.events?.on("pi-ssh:verdict-delegates:v1", (event) => {
+    if (event.toolName === "ssh_exec" || event.toolName === "ssh_transfer")
+      event.claim();
+  });
   const completions = (prefix, extra = []) => {
     const items = [...extra, ...rt.configHosts()].filter((h) => h.startsWith(prefix));
     return items.length ? items.map((h) => ({ value: h, label: h })) : null;

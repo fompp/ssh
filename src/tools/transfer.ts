@@ -4,6 +4,7 @@ import type { Connection } from "../core/connections";
 import type { HostSpec } from "../core/hosts";
 import { humanBytes } from "../core/output";
 import { planTransfer, runTransfer, type TransferPlan } from "../core/transfer";
+import { requestSshVerdict } from "../core/verdict-approval";
 import type { Runtime } from "../runtime";
 import { openApproval } from "../ui/approval";
 import { n, txt } from "../ui/nodes";
@@ -113,7 +114,7 @@ export function registerTransferTool(pi: ExtensionAPI, rt: Runtime): void {
 		}),
 		loadMode: "essential",
 		approval: "read",
-		async execute(_id, params, signal, onUpdate, ctx) {
+		async execute(id, params, signal, onUpdate, ctx) {
 			rt.bind(ctx);
 			let spec: HostSpec;
 			try {
@@ -135,7 +136,17 @@ export function registerTransferTool(pi: ExtensionAPI, rt: Runtime): void {
 			if (plan.direction === "upload") reason = "Uploads always need approval.";
 			else if (existing > 0) reason = `${existing} local file(s) would be overwritten.`;
 			else if (outsideCwd(ctx.cwd, plan.localRoot)) reason = "The download target is outside the working directory.";
-			if (reason) {
+			const delegated = await requestSshVerdict(pi.events, {
+				toolName: "ssh_transfer",
+				input: {
+					host: spec.id, target: `${spec.user}@${spec.hostName}:${spec.port}`, direction: plan.direction,
+					localPath: plan.localRoot, remotePath: plan.remoteRoot, files: plan.files.length,
+					totalBytes: plan.totalBytes, existing,
+				},
+				...(reason ? { requiredReason: reason } : {}),
+			}, ctx, id, signal);
+			if (delegated?.kind === "deny") return errorResult(delegated.reason);
+			if (!delegated && reason) {
 				if (!ctx.hasUI) return errorResult(`Transfer needs user approval but no UI is available: ${reason}`);
 				const decision = await openApproval(ctx, {
 					kind: "transfer",

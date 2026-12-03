@@ -1,6 +1,6 @@
 # The command gate lives in the extension
 
-The Allowlist/Approval gate runs inside each tool's `execute` and is enforced in every omp approval mode, including `yolo`. Tools declare `approval: "read"` so omp does not prompt a second time.
+Each SSH tool enforces its authorization check inside `execute` in every omp approval mode, including `yolo`. When available and compatible, pi-verdict provides the decision; otherwise the native SSH Allowlist/Approval gate applies. Tools declare `approval: "read"` so omp's independent approval tier does not prompt a second time.
 
 ## Considered Options
 

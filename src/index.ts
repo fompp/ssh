@@ -20,6 +20,9 @@ export default async function piSsh(pi: ExtensionAPI): Promise<void> {
 	registerHostsTool(pi, rt);
 	await registerExecTool(pi, rt);
 	registerTransferTool(pi, rt);
+	pi.events?.on("pi-ssh:verdict-delegates:v1", (event: { toolName: string; claim: () => void }) => {
+		if (event.toolName === "ssh_exec" || event.toolName === "ssh_transfer") event.claim();
+	});
 
 	const completions = (prefix: string, extra: string[] = []) => {
 		const items = [...extra, ...rt.configHosts()].filter(h => h.startsWith(prefix));

@@ -7,6 +7,11 @@ import { ConnectionPool, type Prompter, SUDO_PROMPT } from "../src/core/connecti
 import type { HostSpec } from "../src/core/hosts";
 import { hostField, keyInfo } from "../src/core/known-hosts";
 import { planTransfer, runTransfer } from "../src/core/transfer";
+import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
+import { TransferTracker } from "../src/core/progress";
+import type { Runtime } from "../src/runtime";
+import { registerExecTool } from "../src/tools/exec";
+import { registerTransferTool } from "../src/tools/transfer";
 import { startTestServer, type TestServer } from "./helpers/server";
 
 let tmp: string;
@@ -298,5 +303,175 @@ describe("transfer", () => {
 		controller.abort();
 		await expect(runTransfer(conn, plan, () => {}, controller.signal)).rejects.toThrow("Transfer aborted");
 		conn.close();
+	});
+});
+
+describe("agent SSH authorization", () => {
+	type Request = {
+		review: { toolName: string; input: Record<string, unknown>; requiredReason?: string };
+		ctx: ExtensionContext;
+		toolCallId: string;
+		signal?: AbortSignal;
+		claim: (decide: () => Promise<unknown>) => void;
+	};
+	type Tool = {
+		name: string;
+		execute: (id: string, args: Record<string, unknown>, signal: AbortSignal | undefined, update: undefined, ctx: ExtensionContext) => Promise<{ details: Record<string, unknown> }>;
+	};
+
+	async function harness(listener?: (request: Request) => void, hasUI = true) {
+		const tools = new Map<string, Tool>();
+		const schema: { [key: string]: unknown } & (() => unknown) = new Proxy(() => schema, { get: () => schema, apply: () => schema });
+		const requests: Request[] = [];
+		let dialogs = 0;
+		const events = {
+			emit(channel: string, request: Request) {
+				if (channel === "pi-verdict:ssh-authorize:v1") {
+					requests.push(request);
+					listener?.(request);
+				}
+			},
+		};
+		const pi = { zod: schema, events, registerTool: (tool: Tool) => tools.set(tool.name, tool) } as unknown as ExtensionAPI;
+		const rt: Runtime = {
+			pool: makePool(),
+			grants: new Set(),
+			sudoPasswords: new Map(),
+			tracker: new TransferTracker(),
+			rulesPath: path.join(tmp, "no-rules.json"),
+			knownHostsPath: knownHosts,
+			sshConfigPath: "",
+			configHosts: () => [],
+			resolve: () => spec,
+			prompter: () => prompter(),
+			bind: () => {},
+			dispose: () => {},
+		};
+		const ctx = {
+			cwd: tmp,
+			hasUI,
+			ui: { custom: async () => { dialogs++; return "deny"; }, notify: () => {} },
+		} as unknown as ExtensionContext;
+		await registerExecTool(pi, rt);
+		registerTransferTool(pi, rt);
+		const exec = (command: string, signal?: AbortSignal, extra = {}) =>
+			tools.get("ssh_exec")!.execute("exec-id", { host: "alias", command, ...extra }, signal, undefined, ctx);
+		const transfer = (direction: "upload" | "download", localPath: string, remotePath: string, signal?: AbortSignal) =>
+			tools.get("ssh_transfer")!.execute("transfer-id", { host: "alias", direction, localPath, remotePath }, signal, undefined, ctx);
+		return { exec, transfer, requests, rt, ctx, dialogs: () => dialogs };
+	}
+
+	const allow = (request: Request) => request.claim(async () => ({ kind: "allow" }));
+	const deny = (request: Request) => request.claim(async () => ({ kind: "deny", reason: "provider denied" }));
+
+	test("provider overrides the native allowlist and receives the resolved command", async () => {
+		const native = await harness();
+		const nativeResult = await native.exec("ls", undefined, { timeoutSec: 1 });
+		expect(nativeResult.details.approvedBy).toBe("allowlist");
+		expect(native.dialogs()).toBe(0);
+
+		const delegated = await harness(deny);
+		const result = await delegated.exec("ls", undefined, { cwd: "/work", timeoutSec: 30, sudo: false, async: false });
+		expect(result.details.error).toBe("provider denied");
+		expect(delegated.dialogs()).toBe(0);
+		expect(delegated.requests[0]).toMatchObject({
+			toolCallId: "exec-id",
+			ctx: delegated.ctx,
+			review: {
+				toolName: "ssh_exec",
+				input: { host: "test", target: `u@127.0.0.1:${server.port}`, command: "ls", cwd: "/work", timeoutSec: 30, sudo: false, async: false },
+			},
+		});
+	});
+
+	test("allow executes once with provider provenance and sudo review is mandatory", async () => {
+		const h = await harness(allow);
+		const result = await h.exec("echo hi");
+		expect(result.details).toMatchObject({ approvedBy: "pi-verdict", stdout: "hi\n", exitCode: 0 });
+		expect(h.requests[0].review.input).toMatchObject({ timeoutSec: 120, sudo: false, async: false });
+		const blocked = await harness(deny);
+		await blocked.exec("echo hi", undefined, { sudo: true });
+		expect(blocked.requests[0].review).toMatchObject({ requiredReason: "runs as root via sudo", input: { sudo: true } });
+	});
+
+	test("integration failures and cancellation fail closed without native approval", async () => {
+		const cases: Array<(r: Request) => void> = [
+			r => r.claim(async () => { throw new Error("broken"); }),
+			r => r.claim(async () => ({ kind: "unexpected" })),
+			r => { r.claim(async () => ({ kind: "allow" })); r.claim(async () => ({ kind: "allow" })); },
+			() => { throw new Error("bus failure"); },
+		];
+		for (const listener of cases) {
+			const h = await harness(listener);
+			const result = await h.exec("echo hi");
+			expect(result.details.error).toBe("SSH authorization integration failed.");
+			expect(h.dialogs()).toBe(0);
+		}
+		const controller = new AbortController();
+		const h = await harness(r => r.claim(async () => { controller.abort(); return { kind: "allow" }; }));
+		const result = await h.exec("echo hi", controller.signal);
+		expect(result.details.error).toBe("SSH authorization cancelled.");
+		expect(h.dialogs()).toBe(0);
+	});
+
+	test("no claim retains native Host Grants, headless denial, and native denial", async () => {
+		const granted = await harness();
+		granted.rt.grants.add(spec.id);
+		const result = await granted.exec("fail");
+		expect(result.details).toMatchObject({ approvedBy: "host-grant", stderr: "boom" });
+		expect(granted.dialogs()).toBe(0);
+		const headless = await harness(undefined, false);
+		expect((await headless.exec("fail")).details.error).toContain("no UI is available");
+		const interactive = await harness();
+		expect((await interactive.exec("fail")).details.error).toContain("User denied remote command");
+		expect(interactive.dialogs()).toBe(1);
+	});
+
+	test("transfer decisions preserve data and review the actual plan", async () => {
+		const source = path.join(tmp, "verdict-upload.txt");
+		const destination = path.join(serverRoot, "verdict-upload.txt");
+		await fs.writeFile(source, "new bytes");
+		const h = await harness(deny);
+		const rejected = await h.transfer("upload", source, "/verdict-upload.txt");
+		expect(rejected.details.error).toBe("provider denied");
+		expect(await fs.stat(destination).then(() => true, () => false)).toBe(false);
+		expect(h.requests[0]).toMatchObject({
+			toolCallId: "transfer-id",
+			review: {
+				toolName: "ssh_transfer",
+				requiredReason: "Uploads always need approval.",
+				input: { host: "test", target: `u@127.0.0.1:${server.port}`, direction: "upload", localPath: source, remotePath: "/verdict-upload.txt", files: 1, totalBytes: 9, existing: 0 },
+			},
+		});
+		expect(h.dialogs()).toBe(0);
+
+		await fs.writeFile(destination, "original");
+		const overwrite = await h.transfer("upload", source, "/verdict-upload.txt");
+		expect(overwrite.details.error).toBe("provider denied");
+		expect(await fs.readFile(destination, "utf8")).toBe("original");
+		expect(h.requests[1].review.input.existing).toBe(1);
+		const approved = await harness(allow);
+		const copied = await approved.transfer("upload", source, "/verdict-upload.txt");
+		expect(copied.details).toMatchObject({ filesDone: 1, bytes: 9 });
+		expect(await fs.readFile(destination, "utf8")).toBe("new bytes");
+		expect(approved.rt.tracker.list()).toHaveLength(1);
+	});
+
+	test("routine downloads are delegated, and overwrite and outside reasons retain precedence", async () => {
+		const remote = path.join(serverRoot, "verdict-download.txt");
+		const local = path.join(tmp, "verdict-download.txt");
+		await fs.writeFile(remote, "download");
+		const h = await harness(deny);
+		expect((await h.transfer("download", local, "/verdict-download.txt")).details.error).toBe("provider denied");
+		expect(h.requests[0].review.requiredReason).toBeUndefined();
+		expect(await fs.stat(local).then(() => true, () => false)).toBe(false);
+		await fs.writeFile(local, "keep");
+		await h.transfer("download", local, "/verdict-download.txt");
+		expect(h.requests[1].review.requiredReason).toBe("1 local file(s) would be overwritten.");
+		expect(await fs.readFile(local, "utf8")).toBe("keep");
+		const outside = path.join(tmp, "..", `${path.basename(tmp)}-outside.txt`);
+		await h.transfer("download", outside, "/verdict-download.txt");
+		expect(h.requests[2].review.requiredReason).toBe("The download target is outside the working directory.");
+		expect(h.dialogs()).toBe(0);
 	});
 });

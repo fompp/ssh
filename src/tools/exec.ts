@@ -4,6 +4,7 @@ import { classify } from "../core/classify";
 import type { HostSpec } from "../core/hosts";
 import { type ExecDetails, formatExecText, truncateStream } from "../core/output";
 import { loadRules } from "../core/settings";
+import { requestSshVerdict } from "../core/verdict-approval";
 import type { Runtime } from "../runtime";
 import { openApproval } from "../ui/approval";
 import { n, txt } from "../ui/nodes";
@@ -155,7 +156,7 @@ export async function registerExecTool(pi: ExtensionAPI, rt: Runtime): Promise<v
 		}),
 		loadMode: "essential",
 		approval: "read",
-		async execute(_id, params, signal, onUpdate, ctx) {
+		async execute(id, params, signal, onUpdate, ctx) {
 			rt.bind(ctx);
 			let spec: HostSpec;
 			try {
@@ -164,30 +165,43 @@ export async function registerExecTool(pi: ExtensionAPI, rt: Runtime): Promise<v
 				return errorResult(e instanceof Error ? e.message : String(e));
 			}
 
-			const rules = await loadRules(rt.rulesPath);
-			if (rules.warning && rules.warning !== lastWarning && ctx.hasUI) ctx.ui.notify(rules.warning, "warning");
-			lastWarning = rules.warning;
+			const delegated = await requestSshVerdict(pi.events, {
+				toolName: "ssh_exec",
+				input: {
+					host: spec.id, target: `${spec.user}@${spec.hostName}:${spec.port}`, command: params.command,
+					cwd: params.cwd, sudo: params.sudo === true, async: params.async === true,
+					timeoutSec: params.timeoutSec ?? DEFAULT_TIMEOUT_SEC,
+				},
+				...(params.sudo ? { requiredReason: "runs as root via sudo" } : {}),
+			}, ctx, id, signal);
+			if (delegated?.kind === "deny") return errorResult(delegated.reason);
+			let approvedBy: ExecDetails["approvedBy"] = "pi-verdict";
+			if (!delegated) {
+				const rules = await loadRules(rt.rulesPath);
+				if (rules.warning && rules.warning !== lastWarning && ctx.hasUI) ctx.ui.notify(rules.warning, "warning");
+				lastWarning = rules.warning;
 
-			const verdict = params.sudo
-				? { allowed: false as const, reason: "runs as root via sudo" }
-				: classify(params.command, rules);
-			let approvedBy: ExecDetails["approvedBy"] = "allowlist";
-			if (!verdict.allowed) {
-				if (rt.grants.has(spec.id) && !params.sudo) approvedBy = "host-grant";
-				else if (!ctx.hasUI) {
-					return errorResult(`Remote command needs user approval but no UI is available: ${verdict.reason}`);
-				} else {
-					const decision = await openApproval(ctx, {
-						kind: "command",
-						host: spec,
-						command: params.command,
-						cwd: params.cwd,
-						sudo: params.sudo,
-						reason: verdict.reason,
-					});
-					if (decision === "deny") return errorResult(`User denied remote command on ${spec.id}.`);
-					if (decision === "host") rt.grants.add(spec.id);
-					approvedBy = decision;
+				const verdict = params.sudo
+					? { allowed: false as const, reason: "runs as root via sudo" }
+					: classify(params.command, rules);
+				approvedBy = "allowlist";
+				if (!verdict.allowed) {
+					if (rt.grants.has(spec.id) && !params.sudo) approvedBy = "host-grant";
+					else if (!ctx.hasUI) {
+						return errorResult(`Remote command needs user approval but no UI is available: ${verdict.reason}`);
+					} else {
+						const decision = await openApproval(ctx, {
+							kind: "command",
+							host: spec,
+							command: params.command,
+							cwd: params.cwd,
+							sudo: params.sudo,
+							reason: verdict.reason,
+						});
+						if (decision === "deny") return errorResult(`User denied remote command on ${spec.id}.`);
+						if (decision === "host") rt.grants.add(spec.id);
+						approvedBy = decision;
+					}
 				}
 			}
 

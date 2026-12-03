@@ -10,9 +10,9 @@ Domain language for the pi-ssh omp extension.
 - **Sudo Command**: a Remote Command run as root on its Host through sudo. It always needs an Approval of its own; the Allowlist and Host Grants never cover it.
 - **Sudo Password**: the remote user's password that sudo asks for during a Sudo Command. It is remembered in memory only when the user opts in, and forgotten when that Host's Connection closes or the omp session ends.
 - **Transfer**: a copy of a file or directory tree between the local machine and a Host (Upload or Download).
-- **Allowlist**: the set of read-only command shapes that may run without asking.
-- **Approval**: the user's decision on a Remote Command or Transfer the Allowlist does not cover: Allow once, Always allow on this Host, or Deny.
-- **Host Grant**: the in-memory "always allow on this Host" permission. It ends with the omp session.
+- **Allowlist**: the native SSH set of read-only command shapes that may run without asking.
+- **Approval**: the decision that authorizes a Remote Command or Transfer. Native SSH choices are Allow once, Always on this Host and Deny.
+- **Host Grant**: the native SSH in-memory "always allow on this Host" permission. It ends with the omp session.
 - **Host Key Trust**: first-use acceptance of a Host's key after showing its fingerprint. A changed key is never trusted.
 - **Connection Manager**: the `/ssh-manager` screen where the user manages Hosts, Connections, Transfers, Host Grants and stored host keys.
 - **Forget (a host key)**: remove a Host's stored keys so the next Connection repeats Host Key Trust.

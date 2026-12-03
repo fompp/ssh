@@ -9,7 +9,7 @@ export interface ExecDetails {
 	stdout: string;
 	stderr: string;
 	truncated: boolean;
-	approvedBy: "allowlist" | "once" | "host-grant" | "user";
+	approvedBy: "allowlist" | "once" | "host-grant" | "user" | "pi-verdict";
 	async?: { state: "running" | "completed" | "failed" | "cancelled"; jobId: string; type: "ssh" };
 }
 
