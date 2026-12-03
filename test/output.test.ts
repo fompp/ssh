@@ -38,6 +38,7 @@ describe("formatExecText", () => {
 		durationMs: 1234,
 		stdout: "",
 		stderr: "boom",
+		output: "boom",
 		truncated: false,
 		approvedBy: "allowlist" as const,
 	};

@@ -6,7 +6,8 @@ import { type ExecDetails, formatExecText, truncateStream } from "../core/output
 import { loadRules } from "../core/settings";
 import type { Runtime } from "../runtime";
 import { openApproval } from "../ui/approval";
-import { n, txt } from "../ui/nodes";
+import type { ShellVizPresentation } from "@oh-my-pi/pi-wire";
+import { type PresentShell, runCallView, runResultView } from "../ui/run-view";
 import { openSecret } from "../ui/secret";
 
 const DEFAULT_TIMEOUT_SEC = 120;
@@ -21,10 +22,11 @@ export function errorResult(text: string) {
 
 function shape(
 	d: Pick<ExecDetails, "hostId" | "command" | "cwd" | "approvedBy">,
-	raw: { code: number | null; signal?: string; timedOut: boolean; stdout: string; stderr: string; durationMs: number },
+	raw: { code: number | null; signal?: string; timedOut: boolean; stdout: string; stderr: string; output: string; durationMs: number },
 ): ExecDetails {
 	const out = truncateStream(raw.stdout);
 	const err = truncateStream(raw.stderr);
+	const all = truncateStream(raw.output);
 	return {
 		...d,
 		exitCode: raw.code,
@@ -33,7 +35,8 @@ function shape(
 		durationMs: raw.durationMs,
 		stdout: out.text,
 		stderr: err.text,
-		truncated: out.truncated || err.truncated,
+		output: all.text,
+		truncated: out.truncated || err.truncated || all.truncated,
 	};
 }
 
@@ -58,6 +61,7 @@ export async function runCommand(
 	const base = { hostId: spec.id, command, cwd: opts.cwd, approvedBy: opts.approvedBy };
 	let stdout = "";
 	let stderr = "";
+	let output = "";
 	let lastUpdate = 0;
 	const started = Date.now();
 	const inner = opts.cwd ? `cd -- ${shQuote(opts.cwd)} && ${command}` : command;
@@ -67,12 +71,13 @@ export async function runCommand(
 		timeoutMs: (opts.timeoutSec ?? DEFAULT_TIMEOUT_SEC) * 1000,
 		sudoPassword: opts.sudoPassword,
 		onData: (which, chunk) => {
+			output += chunk;
 			if (which === "stdout") stdout += chunk;
 			else stderr += chunk;
 			const now = Date.now();
 			if (!opts.onPartial || now - lastUpdate < UPDATE_INTERVAL_MS) return;
 			lastUpdate = now;
-			opts.onPartial(shape(base, { code: null, timedOut: false, stdout, stderr, durationMs: now - started }));
+			opts.onPartial(shape(base, { code: null, timedOut: false, stdout, stderr, output, durationMs: now - started }));
 		},
 	});
 	return shape(base, result);
@@ -106,6 +111,13 @@ interface JobsModule {
 interface SettingsRegistry {
 	lookup(id: string): { get(settings: unknown): unknown } | undefined;
 }
+interface ShellVizModule {
+	defaultShellVizPreferences(): unknown;
+	readShellPresentation(source: unknown, preferences: unknown, snapshot?: undefined, output?: string, streaming?: boolean): ShellVizPresentation;
+}
+interface NativesModule {
+	RunTrace: new (script: string) => unknown;
+}
 interface ExecArgs {
 	host?: string;
 	command?: string;
@@ -121,15 +133,39 @@ interface ExecResult {
 export async function registerExecTool(pi: ExtensionAPI, rt: Runtime): Promise<void> {
 	const z = pi.zod;
 	// omp has no public job/renderer API; these internal modules may move, so each degrades instead of breaking the extension.
-	const [jobs, registry] = await Promise.all([
+	const [jobs, registry, viz, natives] = await Promise.all([
 		import("@oh-my-pi/pi-coding-agent/async").then(m => m as JobsModule, () => undefined),
 		import("@oh-my-pi/pi-coding-agent/config/registry").then(m => m as SettingsRegistry, () => undefined),
+		import("@oh-my-pi/pi-coding-agent/tools/shell-viz").then(m => m as ShellVizModule, () => undefined),
+		import("@oh-my-pi/pi-natives").then(m => m as NativesModule, () => undefined),
 	]);
 	const setting = <T>(id: string): T | undefined =>
 		pi.pi?.settings ? (registry?.lookup(id)?.get(pi.pi.settings) as T | undefined) : undefined;
+	const vizCache = new Map<string, ShellVizPresentation | null>();
+	const present: PresentShell | undefined =
+		viz && natives
+			? (script, streaming) => {
+					if (setting<boolean>("display.shellVisualization") === false) return undefined;
+					const build = () => {
+						try {
+							return viz.readShellPresentation(new natives.RunTrace(script), viz.defaultShellVizPreferences(), undefined, undefined, streaming);
+						} catch {
+							return null; // the engine refuses the script: plain code input
+						}
+					};
+					if (streaming) return build() ?? undefined;
+					let p = vizCache.get(script);
+					if (p === undefined) {
+						p = build();
+						if (vizCache.size >= 64) vizCache.clear(); // renders repeat per partial update; keep parsing off that path
+						vizCache.set(script, p);
+					}
+					return p ?? undefined;
+				}
+			: undefined;
 	pi.registerTool({
 		name: "ssh_exec",
-		label: "SSH exec",
+		label: "SSH",
 		description:
 			"Run one non-interactive command on a remote Host over SSH and return exit status, stdout and stderr. " +
 			"Read-only allowlisted commands (ls, cat, grep, git status, ...) run immediately; any other command, " +
@@ -155,6 +191,8 @@ export async function registerExecTool(pi: ExtensionAPI, rt: Runtime): Promise<v
 		}),
 		loadMode: "essential",
 		approval: "read",
+		// read by omp's transcript through the tool proxy (ui/tools/legacy.ts); not in the public ToolDefinition type
+		mergeCallAndResult: true,
 		async execute(_id, params, signal, onUpdate, ctx) {
 			rt.bind(ctx);
 			let spec: HostSpec;
@@ -224,7 +262,7 @@ export async function registerExecTool(pi: ExtensionAPI, rt: Runtime): Promise<v
 			const toUpdate = (d: ExecDetails) => ({ content: [{ type: "text" as const, text: formatExecText(d) }], details: d });
 			const empty = shape(
 				{ hostId: spec.id, command: params.command, cwd: params.cwd, approvedBy },
-				{ code: null, timedOut: false, stdout: "", stderr: "", durationMs: 0 },
+				{ code: null, timedOut: false, stdout: "", stderr: "", output: "", durationMs: 0 },
 			);
 
 			const startJob = (mgr: JobManager, foreground: boolean) => {
@@ -303,26 +341,14 @@ export async function registerExecTool(pi: ExtensionAPI, rt: Runtime): Promise<v
 			}
 			return run(signal, d => onUpdate?.(toUpdate(d)));
 		},
-		renderCall(args: ExecArgs) {
-			return txt([
-				{ t: `SSH · ${args.host ?? ""}${args.sudo ? " (sudo)" : ""} `, s: "toolTitle strong" },
-				{ t: args.command ?? "" },
-				...(args.cwd ? [{ t: `  in ${args.cwd}`, s: "muted" }] : []),
-			]);
+		renderCall(args: ExecArgs, options: { executionStarted?: boolean; argsComplete?: boolean; elapsedMs?: number }) {
+			return runCallView(args.command ?? "", args.cwd, options, present);
 		},
-		renderResult(result: ExecResult, { expanded }: { expanded: boolean }) {
+		renderResult(result: ExecResult, options: { expanded: boolean; isPartial: boolean }, _theme: unknown, args?: ExecArgs) {
 			const d = result.details;
-			if (!("hostId" in d)) return txt([{ t: d.error, s: "error" }]);
-			const all = [d.stdout.trimEnd(), d.stderr.trimEnd()].filter(Boolean).join("\n");
-			const out = expanded ? all : all.split("\n").slice(-10).join("\n");
-			const status =
-				`exit ${d.exitCode ?? d.signal ?? "?"} · ${(d.durationMs / 1000).toFixed(1)}s` +
-				(d.timedOut ? " · timed out" : "") +
-				(d.async ? " · background" : "");
-			return n("col", { gap: "xs" }, [
-				...(out ? [txt(out)] : []),
-				txt([{ t: status, s: result.isError || d.signal !== undefined ? "error" : "muted" }]),
-			]);
+			const command = args?.command ?? ("hostId" in d ? d.command : "");
+			const cwd = args?.cwd ?? ("hostId" in d ? d.cwd : undefined);
+			return runResultView(command, cwd, result, options, present);
 		},
 	});
 }

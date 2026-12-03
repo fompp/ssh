@@ -136,6 +136,18 @@ function handleClient(client: ServerClient, opts: TestServerOptions): void {
 					stream.stderr.write("boom");
 					stream.exit(3);
 					stream.end();
+				} else if (info.command === "mixed") {
+					// separate channels have no cross-stream ordering within a tick, so space the writes
+					void (async () => {
+						stream.write("a\n");
+						await Bun.sleep(30);
+						stream.stderr.write("b\n");
+						await Bun.sleep(30);
+						stream.write("c\n");
+						await Bun.sleep(30);
+						stream.exit(0);
+						stream.end();
+					})();
 				} else if (info.command.includes(SUDO_PROMPT)) {
 					const prompt = info.command.startsWith("sudo-rs ") ? `[sudo: ${SUDO_PROMPT}] Password: ` : SUDO_PROMPT;
 					stream.stderr.write(prompt);

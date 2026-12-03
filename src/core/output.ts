@@ -8,6 +8,8 @@ export interface ExecDetails {
 	durationMs: number;
 	stdout: string;
 	stderr: string;
+	/** stdout and stderr interleaved in arrival order (what the card shows). */
+	output: string;
 	truncated: boolean;
 	approvedBy: "allowlist" | "once" | "host-grant" | "user";
 	async?: { state: "running" | "completed" | "failed" | "cancelled"; jobId: string; type: "ssh" };
