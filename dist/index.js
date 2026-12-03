@@ -34,7 +34,7 @@ var __toESM = (mod, isNodeMode, target) => {
 var __commonJS = (cb, mod) => () => (mod || cb((mod = { exports: {} }).exports, mod), mod.exports);
 var __require = import.meta.require;
 
-// node_modules/asn1/lib/ber/errors.js
+// node_modules/.pnpm/asn1@0.2.6/node_modules/asn1/lib/ber/errors.js
 var require_errors = __commonJS(function(exports, module) {
   module.exports = {
     newInvalidAsn1Error: function(msg) {
@@ -46,7 +46,7 @@ var require_errors = __commonJS(function(exports, module) {
   };
 });
 
-// node_modules/asn1/lib/ber/types.js
+// node_modules/.pnpm/asn1@0.2.6/node_modules/asn1/lib/ber/types.js
 var require_types = __commonJS(function(exports, module) {
   module.exports = {
     EOC: 0,
@@ -83,7 +83,7 @@ var require_types = __commonJS(function(exports, module) {
   };
 });
 
-// node_modules/safer-buffer/safer.js
+// node_modules/.pnpm/safer-buffer@2.1.2/node_modules/safer-buffer/safer.js
 var require_safer = __commonJS(function(exports, module) {
   var buffer = __require("buffer");
   var Buffer2 = buffer.Buffer;
@@ -151,7 +151,7 @@ var require_safer = __commonJS(function(exports, module) {
   module.exports = safer;
 });
 
-// node_modules/asn1/lib/ber/reader.js
+// node_modules/.pnpm/asn1@0.2.6/node_modules/asn1/lib/ber/reader.js
 var require_reader = __commonJS(function(exports, module) {
   var assert = __require("assert");
   var Buffer2 = require_safer().Buffer;
@@ -314,7 +314,7 @@ var require_reader = __commonJS(function(exports, module) {
   module.exports = Reader;
 });
 
-// node_modules/asn1/lib/ber/writer.js
+// node_modules/.pnpm/asn1@0.2.6/node_modules/asn1/lib/ber/writer.js
 var require_writer = __commonJS(function(exports, module) {
   var assert = __require("assert");
   var Buffer2 = require_safer().Buffer;
@@ -555,7 +555,7 @@ var require_writer = __commonJS(function(exports, module) {
   module.exports = Writer;
 });
 
-// node_modules/asn1/lib/ber/index.js
+// node_modules/.pnpm/asn1@0.2.6/node_modules/asn1/lib/ber/index.js
 var require_ber = __commonJS(function(exports, module) {
   var errors = require_errors();
   var types = require_types();
@@ -577,7 +577,7 @@ var require_ber = __commonJS(function(exports, module) {
   var e;
 });
 
-// node_modules/asn1/lib/index.js
+// node_modules/.pnpm/asn1@0.2.6/node_modules/asn1/lib/index.js
 var require_lib = __commonJS(function(exports, module) {
   var Ber = require_ber();
   module.exports = {
@@ -587,7 +587,7 @@ var require_lib = __commonJS(function(exports, module) {
   };
 });
 
-// node_modules/tweetnacl/nacl-fast.js
+// node_modules/.pnpm/tweetnacl@0.14.5/node_modules/tweetnacl/nacl-fast.js
 var require_nacl_fast = __commonJS(function(exports, module) {
   (function(nacl) {
     var gf = function(init) {
@@ -2881,7 +2881,7 @@ var require_nacl_fast = __commonJS(function(exports, module) {
   })(typeof module !== "undefined" && exports ? exports : self.nacl = self.nacl || {});
 });
 
-// node_modules/bcrypt-pbkdf/index.js
+// node_modules/.pnpm/bcrypt-pbkdf@1.0.2/node_modules/bcrypt-pbkdf/index.js
 var require_bcrypt_pbkdf = __commonJS(function(exports, module) {
   var crypto_hash_sha512 = require_nacl_fast().lowlevel.crypto_hash;
   var BLF_J = 0;
@@ -4132,7 +4132,7 @@ var require_bcrypt_pbkdf = __commonJS(function(exports, module) {
   };
 });
 
-// node_modules/ssh2/lib/protocol/constants.js
+// node_modules/.pnpm/ssh2@1.17.0/node_modules/ssh2/lib/protocol/constants.js
 var require_constants = __commonJS(function(exports, module) {
   var crypto = __require("crypto");
   var cpuInfo;
@@ -4424,7 +4424,7 @@ MC4CAQAwBQYDK2VwBCIEIHKj+sVa9WcD` + `/q2DJUJaf43Kptc8xYuUQA4bOFj9vC8T\r
   module.exports.DISCONNECT_REASON_BY_VALUE = Array.from(Object.entries(module.exports.DISCONNECT_REASON)).reduce((obj, [key, value]) => ({ ...obj, [value]: key }), {});
 });
 
-// node_modules/ssh2/lib/protocol/utils.js
+// node_modules/.pnpm/ssh2@1.17.0/node_modules/ssh2/lib/protocol/utils.js
 var require_utils = __commonJS(function(exports, module) {
   var Ber = require_lib().Ber;
   var DISCONNECT_REASON;
@@ -4734,9 +4734,9 @@ var require_utils = __commonJS(function(exports, module) {
   };
 });
 
-// node_modules/ssh2/lib/protocol/crypto/poly1305.js
+// node_modules/.pnpm/ssh2@1.17.0/node_modules/ssh2/lib/protocol/crypto/poly1305.js
 var require_poly1305 = __commonJS(function(exports, module) {
-  var __dirname = "C:\\Git\\personal\\pi-ssh\\node_modules\\ssh2\\lib\\protocol\\crypto", __filename = "C:\\Git\\personal\\pi-ssh\\node_modules\\ssh2\\lib\\protocol\\crypto\\poly1305.js";
+  var __dirname = "C:\\Users\\f.rapetti\\git\\pi-ssh\\node_modules\\.pnpm\\ssh2@1.17.0\\node_modules\\ssh2\\lib\\protocol\\crypto", __filename = "C:\\Users\\f.rapetti\\git\\pi-ssh\\node_modules\\.pnpm\\ssh2@1.17.0\\node_modules\\ssh2\\lib\\protocol\\crypto\\poly1305.js";
   var createPoly1305 = function() {
     var _scriptDir = typeof document !== "undefined" && document.currentScript ? document.currentScript.src : undefined;
     if (typeof __filename !== "undefined")
@@ -5196,7 +5196,7 @@ var require_poly1305 = __commonJS(function(exports, module) {
     exports["createPoly1305"] = createPoly1305;
 });
 
-// node_modules/ssh2/lib/protocol/crypto.js
+// node_modules/.pnpm/ssh2@1.17.0/node_modules/ssh2/lib/protocol/crypto.js
 var require_crypto = __commonJS(function(exports, module) {
   var {
     createCipheriv,
@@ -6350,7 +6350,7 @@ var require_crypto = __commonJS(function(exports, module) {
   };
 });
 
-// node_modules/ssh2/lib/protocol/keyParser.js
+// node_modules/.pnpm/ssh2@1.17.0/node_modules/ssh2/lib/protocol/keyParser.js
 var require_keyParser = __commonJS(function(exports, module) {
   var {
     createDecipheriv,
@@ -7507,9 +7507,9 @@ ${formatted}-----END ${type} KEY-----`;
   };
 });
 
-// node_modules/ssh2/lib/agent.js
+// node_modules/.pnpm/ssh2@1.17.0/node_modules/ssh2/lib/agent.js
 var require_agent = __commonJS(function(exports, module) {
-  var __dirname = "C:\\Git\\personal\\pi-ssh\\node_modules\\ssh2\\lib";
+  var __dirname = "C:\\Users\\f.rapetti\\git\\pi-ssh\\node_modules\\.pnpm\\ssh2@1.17.0\\node_modules\\ssh2\\lib";
   var { Socket } = __require("net");
   var { Duplex } = __require("stream");
   var { resolve } = __require("path");
@@ -8304,7 +8304,7 @@ var require_agent = __commonJS(function(exports, module) {
   };
 });
 
-// node_modules/ssh2/lib/protocol/zlib.js
+// node_modules/.pnpm/ssh2@1.17.0/node_modules/ssh2/lib/protocol/zlib.js
 var require_zlib = __commonJS(function(exports, module) {
   var { kMaxLength } = __require("buffer");
   var {
@@ -8505,7 +8505,7 @@ var require_zlib = __commonJS(function(exports, module) {
   };
 });
 
-// node_modules/ssh2/lib/protocol/handlers.misc.js
+// node_modules/.pnpm/ssh2@1.17.0/node_modules/ssh2/lib/protocol/handlers.misc.js
 var require_handlers_misc = __commonJS(function(exports, module) {
   var {
     bufferSlice,
@@ -9282,7 +9282,7 @@ var require_handlers_misc = __commonJS(function(exports, module) {
   };
 });
 
-// node_modules/ssh2/lib/protocol/handlers.js
+// node_modules/.pnpm/ssh2@1.17.0/node_modules/ssh2/lib/protocol/handlers.js
 var require_handlers = __commonJS(function(exports, module) {
   var MESSAGE_HANDLERS = new Array(256);
   [
@@ -9298,7 +9298,7 @@ var require_handlers = __commonJS(function(exports, module) {
   module.exports = MESSAGE_HANDLERS;
 });
 
-// node_modules/ssh2/lib/protocol/kex.js
+// node_modules/.pnpm/ssh2@1.17.0/node_modules/ssh2/lib/protocol/kex.js
 var require_kex = __commonJS(function(exports, module) {
   var {
     createDiffieHellman,
@@ -10582,7 +10582,7 @@ var require_kex = __commonJS(function(exports, module) {
   };
 });
 
-// node_modules/ssh2/package.json
+// node_modules/.pnpm/ssh2@1.17.0/node_modules/ssh2/package.json
 var require_package = __commonJS(function(exports, module) {
   module.exports = {
     name: "ssh2",
@@ -10635,7 +10635,7 @@ var require_package = __commonJS(function(exports, module) {
   };
 });
 
-// node_modules/ssh2/lib/protocol/Protocol.js
+// node_modules/.pnpm/ssh2@1.17.0/node_modules/ssh2/lib/protocol/Protocol.js
 var require_Protocol = __commonJS(function(exports, module) {
   var { inspect } = __require("util");
   var { bindingAvailable, NullCipher, NullDecipher } = require_crypto();
@@ -12066,7 +12066,7 @@ var require_Protocol = __commonJS(function(exports, module) {
   module.exports = Protocol;
 });
 
-// node_modules/ssh2/lib/protocol/node-fs-compat.js
+// node_modules/.pnpm/ssh2@1.17.0/node_modules/ssh2/lib/protocol/node-fs-compat.js
 var require_node_fs_compat = __commonJS(function(exports) {
   var assert = __require("assert");
   var { inspect } = __require("util");
@@ -12162,7 +12162,7 @@ ${suffix}`;
   };
 });
 
-// node_modules/ssh2/lib/protocol/SFTP.js
+// node_modules/.pnpm/ssh2@1.17.0/node_modules/ssh2/lib/protocol/SFTP.js
 var require_SFTP = __commonJS(function(exports, module) {
   var EventEmitter = __require("events");
   var fs = __require("fs");
@@ -15065,7 +15065,7 @@ var require_SFTP = __commonJS(function(exports, module) {
   };
 });
 
-// node_modules/ssh2/lib/Channel.js
+// node_modules/.pnpm/ssh2@1.17.0/node_modules/ssh2/lib/Channel.js
 var require_Channel = __commonJS(function(exports, module) {
   var {
     Duplex: DuplexStream,
@@ -15289,7 +15289,7 @@ var require_Channel = __commonJS(function(exports, module) {
   };
 });
 
-// node_modules/ssh2/lib/utils.js
+// node_modules/.pnpm/ssh2@1.17.0/node_modules/ssh2/lib/utils.js
 var require_utils2 = __commonJS(function(exports, module) {
   var { SFTP } = require_SFTP();
   var MAX_CHANNEL = 2 ** 32 - 1;
@@ -15565,7 +15565,7 @@ var require_utils2 = __commonJS(function(exports, module) {
   };
 });
 
-// node_modules/ssh2/lib/client.js
+// node_modules/.pnpm/ssh2@1.17.0/node_modules/ssh2/lib/client.js
 var require_client = __commonJS(function(exports, module) {
   var {
     createHash,
@@ -17232,7 +17232,7 @@ var require_client = __commonJS(function(exports, module) {
   module.exports = Client;
 });
 
-// node_modules/ssh2/lib/http-agents.js
+// node_modules/.pnpm/ssh2@1.17.0/node_modules/ssh2/lib/http-agents.js
 var require_http_agents = __commonJS(function(exports) {
   var { Agent: HttpAgent } = __require("http");
   var { Agent: HttpsAgent } = __require("https");
@@ -17301,7 +17301,7 @@ var require_http_agents = __commonJS(function(exports) {
   }
 });
 
-// node_modules/ssh2/lib/server.js
+// node_modules/.pnpm/ssh2@1.17.0/node_modules/ssh2/lib/server.js
 var require_server = __commonJS(function(exports, module) {
   var { Server: netServer } = __require("net");
   var EventEmitter = __require("events");
@@ -18382,7 +18382,7 @@ var require_server = __commonJS(function(exports, module) {
   module.exports.IncomingClient = Client;
 });
 
-// node_modules/ssh2/lib/keygen.js
+// node_modules/.pnpm/ssh2@1.17.0/node_modules/ssh2/lib/keygen.js
 var require_keygen = __commonJS(function(exports, module) {
   var {
     createCipheriv,
@@ -18774,7 +18774,7 @@ var require_keygen = __commonJS(function(exports, module) {
   };
 });
 
-// node_modules/ssh2/lib/index.js
+// node_modules/.pnpm/ssh2@1.17.0/node_modules/ssh2/lib/index.js
 var require_lib2 = __commonJS(function(exports, module) {
   var {
     AgentProtocol,
@@ -19013,7 +19013,7 @@ function classify(command, rules) {
 import * as fs from "fs";
 import * as path from "path";
 
-// node_modules/ssh-config/lib/glob.js
+// node_modules/.pnpm/ssh-config@5.3.1/node_modules/ssh-config/lib/glob.js
 function escapeChars(text, chars) {
   for (let char of chars) {
     text = text.replace(new RegExp("\\" + char, "g"), "\\" + char);
@@ -19040,7 +19040,7 @@ function glob(patternList, text) {
 }
 var glob_default = glob;
 
-// node_modules/ssh-config/lib/ssh-config.js
+// node_modules/.pnpm/ssh-config@5.3.1/node_modules/ssh-config/lib/ssh-config.js
 import { spawnSync } from "child_process";
 import os from "os";
 var RE_SPACE = /\s/;
@@ -19263,8 +19263,8 @@ class SSHConfig extends Array {
     let config = lastEntry && lastEntry.config || this;
     let configWas = this;
     let lastLine = config.length > 0 ? config[config.length - 1] : lastEntry;
-    if (lastLine && !lastLine.after)
-      lastLine.after = `
+    if (lastLine && !RE_LINE_BREAK.test(lastLine.after))
+      lastLine.after += `
 `;
     let sectionLineFound = config !== configWas;
     for (const param in opts) {
@@ -19282,8 +19282,8 @@ class SSHConfig extends Array {
         sectionLineFound = true;
         line.before = indent.replace(/  |\t/, "");
         config = configWas;
-        if (lastLine && lastLine.after === `
-`)
+        if (lastLine && (lastLine.after === `
+` || /[^\r\n]\r?\n$/.test(lastLine.after)))
           lastLine.after += `
 `;
         config.push(line);
@@ -19388,10 +19388,12 @@ function parse(text) {
     }
     return sep + space();
   }
+  let trailingSpace = "";
   function value() {
     let val = "";
     let quoted = false;
     let escaped = false;
+    trailingSpace = "";
     while (chr && !RE_LINE_BREAK.test(chr)) {
       if (escaped) {
         val += chr === '"' ? chr : `\\${chr}`;
@@ -19410,6 +19412,7 @@ function parse(text) {
     if (quoted || escaped) {
       throw new Error(`Unexpected line break at ${val}`);
     }
+    trailingSpace = val.slice(val.trimEnd().length);
     return val.trim();
   }
   function comment() {
@@ -19428,17 +19431,23 @@ function parse(text) {
     let valSeparator = " ";
     let quoted = false;
     let escaped = false;
+    let spacesAfterValue = "";
+    trailingSpace = "";
     while (chr && !RE_LINE_BREAK.test(chr)) {
       if (escaped) {
         val += chr === '"' ? chr : `\\${chr}`;
         escaped = false;
+        spacesAfterValue = "";
       } else if (chr === '"') {
         quoted = !quoted;
+        spacesAfterValue = "";
       } else if (chr === "\\") {
         escaped = true;
+        spacesAfterValue = "";
       } else if (quoted) {
         val += chr;
         valQuoted = true;
+        spacesAfterValue = "";
       } else if (/[ \t=]/.test(chr)) {
         if (val) {
           results.push({ val, separator: valSeparator, quoted: valQuoted });
@@ -19446,10 +19455,13 @@ function parse(text) {
           valQuoted = false;
           valSeparator = chr;
         }
+        spacesAfterValue += chr;
       } else if (chr === "#" && results.length > 0) {
+        trailingSpace = spacesAfterValue;
         break;
       } else {
         val += chr;
+        spacesAfterValue = "";
       }
       chr = next();
     }
@@ -19475,6 +19487,9 @@ function parse(text) {
     };
     if (!result.quoted)
       delete result.quoted;
+    if (chr === "#") {
+      result.after = trailingSpace + comment().content;
+    }
     if (/^Match$/i.test(param)) {
       const criteria = {};
       if (typeof result.value === "string") {
@@ -19508,7 +19523,7 @@ function parse(text) {
     const node = chr === "#" ? comment() : directive();
     const after = linebreak();
     node.before = before;
-    node.after = after;
+    node.after += after;
     return node;
   }
   while (chr) {
@@ -19543,7 +19558,7 @@ function stringify(config) {
       }
       return result;
     }
-    return quoted ? `"${value}"` : value;
+    return quoted ? `"${value.replace(/"/g, "\\\"")}"` : value;
   }
   function formatDirective(line) {
     const quoted = line.quoted || RE_QUOTE_DIRECTIVE.test(line.param) && typeof line.value === "string" && RE_SPACE.test(line.value);
@@ -20136,6 +20151,7 @@ function createExec(client) {
       }
       let stdout = "";
       let stderr = "";
+      let output = "";
       let code = null;
       let exitSignal;
       let settled = false;
@@ -20153,6 +20169,7 @@ function createExec(client) {
           timedOut: extra.timedOut ?? false,
           stdout,
           stderr: opts.sudoPassword ? stderr.replace(SUDO_PROMPT_TEXT, "") : stderr,
+          output: opts.sudoPassword ? output.replace(SUDO_PROMPT_TEXT, "") : output,
           durationMs: Date.now() - start
         });
       };
@@ -20189,6 +20206,7 @@ function createExec(client) {
           if (settled)
             return;
           let chunk = decoder.write(data);
+          output += chunk;
           if (which === "stdout")
             stdout += chunk;
           else {
@@ -20646,6 +20664,101 @@ async function openApproval(ctx, req) {
   return result ?? "deny";
 }
 
+// src/ui/run-view.ts
+import { nativeRendering, nativeSupports } from "@oh-my-pi/pi-tui";
+var RUN_STATE = {
+  running: { word: "Running", tone: "pending" },
+  background: { word: "In background", tone: "pending" },
+  done: { word: "Done", tone: "success" },
+  failed: { word: "Failed", tone: "error" },
+  cancelled: { word: "Cancelled", tone: "muted" },
+  "timed-out": { word: "Timed out", tone: "warning" }
+};
+var INPUT_PREVIEW_LINES = 6;
+var OUTPUT_PREVIEW_LINES = 10;
+function runState(d, isPartial) {
+  if (d.async?.state === "running")
+    return "background";
+  if (isPartial)
+    return "running";
+  if (d.signal === "ABORTED" || d.async?.state === "cancelled")
+    return "cancelled";
+  if (d.timedOut)
+    return "timed-out";
+  if (d.signal !== undefined || d.exitCode !== 0)
+    return "failed";
+  return "done";
+}
+function runInput(command, cwd, present, streaming) {
+  const script = command || "\u2026";
+  const presentation = present && nativeRendering() && nativeSupports("shell") ? present(script, streaming) : undefined;
+  if (presentation) {
+    return n("shell", {
+      role: "omp.tool.bash.command",
+      presentation,
+      lang: "bash",
+      liveOrigin: false,
+      stream: streaming,
+      cwd,
+      preview: { lines: INPUT_PREVIEW_LINES }
+    }, undefined, "input");
+  }
+  return n("code", {
+    role: "omp.tool.bash.command",
+    lang: "bash",
+    wrap: true,
+    preview: { lines: INPUT_PREVIEW_LINES },
+    text: (cwd ? `cd ${cwd} && ${script}` : script).trimEnd()
+  }, undefined, "input");
+}
+function runFoot(state, exitCode, elapsedMs, facts) {
+  const { word, tone } = state === "failed" && typeof exitCode === "number" && exitCode !== 0 ? { word: `exit ${exitCode}`, tone: "error" } : RUN_STATE[state];
+  const live = state === "running" || state === "background";
+  const ms = elapsedMs === undefined ? undefined : Math.max(0, Math.round(elapsedMs));
+  return n("row", { role: "omp.run.foot", gap: "sm", align: "center" }, [
+    n("text", { role: "omp.run.state", spans: [{ t: word }], tone }, undefined, "state"),
+    ...ms !== undefined ? [n("elapsed", { role: "omp.run.time", age: ms, format: "short", ...live ? {} : { stopped: ms } }, undefined, "time")] : [],
+    ...facts.length > 0 ? [n("text", { role: "omp.run.facts", spans: facts, wrap: "word" }, undefined, "facts")] : []
+  ], "foot");
+}
+function runCallView(command, cwd, o, present) {
+  return n("col", { role: "omp.run", gap: "none" }, [
+    runInput(command, cwd, present, o.argsComplete === false),
+    ...o.executionStarted ? [runFoot("running", undefined, o.elapsedMs, [])] : []
+  ], "run");
+}
+function runResultView(command, cwd, result, o, present) {
+  const d = result.details;
+  let state = "failed";
+  let output;
+  let exitCode;
+  let elapsed;
+  const facts = [];
+  if ("hostId" in d) {
+    state = runState(d, o.isPartial);
+    output = d.output.trimEnd();
+    exitCode = d.exitCode;
+    elapsed = state === "background" ? undefined : d.durationMs;
+    if (state === "background" && d.async)
+      facts.push({ t: `Job ${d.async.jobId}`, s: "muted" });
+    if (d.truncated) {
+      if (facts.length > 0)
+        facts.push({ t: " \xB7 ", s: "muted" });
+      facts.push({ t: "output truncated", s: "warning" });
+    }
+  } else {
+    output = d.error;
+  }
+  const tone = state === "failed" ? "error" : state === "timed-out" ? "warning" : undefined;
+  return n("col", { role: "omp.run", gap: "none", ...tone ? { tone } : {} }, [
+    runInput(command, cwd, present, false),
+    ...output ? [
+      n("ansi", { role: "omp.tool.bash.output", follow: true, text: output, ...o.expanded ? {} : { preview: { lines: OUTPUT_PREVIEW_LINES } } }, undefined, "output")
+    ] : [],
+    runFoot(state, exitCode, elapsed, facts)
+  ], "run");
+}
+
 // src/ui/line-input.ts
 class LineInput {
   opts;
@@ -20786,6 +20899,7 @@ function errorResult(text) {
 function shape(d, raw) {
   const out = truncateStream(raw.stdout);
   const err = truncateStream(raw.stderr);
+  const all = truncateStream(raw.output);
   return {
     ...d,
     exitCode: raw.code,
@@ -20794,7 +20908,8 @@ function shape(d, raw) {
     durationMs: raw.durationMs,
     stdout: out.text,
     stderr: err.text,
-    truncated: out.truncated || err.truncated
+    output: all.text,
+    truncated: out.truncated || err.truncated || all.truncated
   };
 }
 async function runCommand(rt, ctx, spec, command, opts) {
@@ -20802,6 +20917,7 @@ async function runCommand(rt, ctx, spec, command, opts) {
   const base = { hostId: spec.id, command, cwd: opts.cwd, approvedBy: opts.approvedBy };
   let stdout = "";
   let stderr = "";
+  let output = "";
   let lastUpdate = 0;
   const started = Date.now();
   const inner = opts.cwd ? `cd -- ${shQuote(opts.cwd)} && ${command}` : command;
@@ -20811,6 +20927,7 @@ async function runCommand(rt, ctx, spec, command, opts) {
     timeoutMs: (opts.timeoutSec ?? DEFAULT_TIMEOUT_SEC) * 1000,
     sudoPassword: opts.sudoPassword,
     onData: (which, chunk) => {
+      output += chunk;
       if (which === "stdout")
         stdout += chunk;
       else
@@ -20819,7 +20936,7 @@ async function runCommand(rt, ctx, spec, command, opts) {
       if (!opts.onPartial || now - lastUpdate < UPDATE_INTERVAL_MS)
         return;
       lastUpdate = now;
-      opts.onPartial(shape(base, { code: null, timedOut: false, stdout, stderr, durationMs: now - started }));
+      opts.onPartial(shape(base, { code: null, timedOut: false, stdout, stderr, output, durationMs: now - started }));
     }
   });
   return shape(base, result);
@@ -20827,18 +20944,46 @@ async function runCommand(rt, ctx, spec, command, opts) {
 var lastWarning;
 async function registerExecTool(pi, rt) {
   const z = pi.zod;
-  const [jobs, registry] = await Promise.all([
+  const [jobs, registry, viz, natives] = await Promise.all([
     import("@oh-my-pi/pi-coding-agent/async").then((m) => m, () => {
       return;
     }),
     import("@oh-my-pi/pi-coding-agent/config/registry").then((m) => m, () => {
       return;
+    }),
+    import("@oh-my-pi/pi-coding-agent/tools/shell-viz").then((m) => m, () => {
+      return;
+    }),
+    import("@oh-my-pi/pi-natives").then((m) => m, () => {
+      return;
     })
   ]);
   const setting = (id) => pi.pi?.settings ? registry?.lookup(id)?.get(pi.pi.settings) : undefined;
+  const vizCache = new Map;
+  const present = viz && natives ? (script, streaming) => {
+    if (setting("display.shellVisualization") === false)
+      return;
+    const build = () => {
+      try {
+        return viz.readShellPresentation(new natives.RunTrace(script), viz.defaultShellVizPreferences(), undefined, undefined, streaming);
+      } catch {
+        return null;
+      }
+    };
+    if (streaming)
+      return build() ?? undefined;
+    let p = vizCache.get(script);
+    if (p === undefined) {
+      p = build();
+      if (vizCache.size >= 64)
+        vizCache.clear();
+      vizCache.set(script, p);
+    }
+    return p ?? undefined;
+  } : undefined;
   pi.registerTool({
     name: "ssh_exec",
-    label: "SSH exec",
+    label: "SSH",
     description: "Run one non-interactive command on a remote Host over SSH and return exit status, stdout and stderr. " + "Read-only allowlisted commands (ls, cat, grep, git status, ...) run immediately; any other command, " + "pipelines with redirects or command substitution included, needs the user's approval first. " + "There is no interactive shell, no PTY and no stdin. Output is truncated to the first and last 200 lines. " + "Set sudo: true to run as root; never prefix the command with sudo yourself (there is no TTY for its password prompt). Every sudo command needs the user's approval. " + "Set async: true to run it in the background, like bash.",
     parameters: z.object({
       host: z.string().describe("~/.ssh/config alias or user@host[:port]"),
@@ -20850,6 +20995,7 @@ async function registerExecTool(pi, rt) {
     }),
     loadMode: "essential",
     approval: "read",
+    mergeCallAndResult: true,
     async execute(_id, params, signal, onUpdate, ctx) {
       rt.bind(ctx);
       let spec;
@@ -20916,7 +21062,7 @@ async function registerExecTool(pi, rt) {
         }
       };
       const toUpdate = (d) => ({ content: [{ type: "text", text: formatExecText(d) }], details: d });
-      const empty = shape({ hostId: spec.id, command: params.command, cwd: params.cwd, approvedBy }, { code: null, timedOut: false, stdout: "", stderr: "", durationMs: 0 });
+      const empty = shape({ hostId: spec.id, command: params.command, cwd: params.cwd, approvedBy }, { code: null, timedOut: false, stdout: "", stderr: "", output: "", durationMs: 0 });
       const startJob = (mgr, foreground) => {
         let backgrounded = !foreground;
         let latest;
@@ -20994,27 +21140,14 @@ ${notice(jobId)}` : notice(jobId) }],
       }
       return run(signal, (d) => onUpdate?.(toUpdate(d)));
     },
-    renderCall(args) {
-      return txt([
-        { t: `SSH \xB7 ${args.host ?? ""}${args.sudo ? " (sudo)" : ""} `, s: "toolTitle strong" },
-        { t: args.command ?? "" },
-        ...args.cwd ? [{ t: `  in ${args.cwd}`, s: "muted" }] : []
-      ]);
+    renderCall(args, options) {
+      return runCallView(args.command ?? "", args.cwd, options, present);
     },
-    renderResult(result, { expanded }) {
+    renderResult(result, options, _theme, args) {
       const d = result.details;
-      if (!("hostId" in d))
-        return txt([{ t: d.error, s: "error" }]);
-      const all = [d.stdout.trimEnd(), d.stderr.trimEnd()].filter(Boolean).join(`
-`);
-      const out = expanded ? all : all.split(`
-`).slice(-10).join(`
-`);
-      const status = `exit ${d.exitCode ?? d.signal ?? "?"} \xB7 ${(d.durationMs / 1000).toFixed(1)}s` + (d.timedOut ? " \xB7 timed out" : "") + (d.async ? " \xB7 background" : "");
-      return n("col", { gap: "xs" }, [
-        ...out ? [txt(out)] : [],
-        txt([{ t: status, s: result.isError || d.signal !== undefined ? "error" : "muted" }])
-      ]);
+      const command = args?.command ?? ("hostId" in d ? d.command : "");
+      const cwd = args?.cwd ?? ("hostId" in d ? d.cwd : undefined);
+      return runResultView(command, cwd, result, options, present);
     }
   });
 }
