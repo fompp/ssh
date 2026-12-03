@@ -30,6 +30,8 @@ export interface ExecResult {
 	timedOut: boolean;
 	stdout: string;
 	stderr: string;
+	/** stdout and stderr interleaved in arrival order. */
+	output: string;
 	durationMs: number;
 }
 
@@ -68,6 +70,7 @@ function createExec(client: Client) {
 			}
 			let stdout = "";
 			let stderr = "";
+			let output = "";
 			let code: number | null = null;
 			let exitSignal: string | undefined;
 			let settled = false;
@@ -84,6 +87,7 @@ function createExec(client: Client) {
 					timedOut: extra.timedOut ?? false,
 					stdout,
 					stderr: opts.sudoPassword ? stderr.replace(SUDO_PROMPT_TEXT, "") : stderr,
+					output: opts.sudoPassword ? output.replace(SUDO_PROMPT_TEXT, "") : output,
 					durationMs: Date.now() - start,
 				});
 			};
@@ -118,6 +122,7 @@ function createExec(client: Client) {
 				return (data: Buffer) => {
 					if (settled) return;
 					let chunk = decoder.write(data);
+					output += chunk; // raw: a kill inside the sudo scan below must still see this chunk; finish() strips the markers
 					if (which === "stdout") stdout += chunk;
 					else {
 						stderr += chunk;

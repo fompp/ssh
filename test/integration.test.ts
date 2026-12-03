@@ -184,6 +184,8 @@ describe("connection", () => {
 		expect(ok).toMatchObject({ stdout: "hi\n", stderr: "", code: 0, timedOut: false });
 		const fail = await conn.exec("fail", { timeoutMs: 5000 });
 		expect(fail).toMatchObject({ stderr: "boom", code: 3, timedOut: false });
+		const mixed = await conn.exec("mixed", { timeoutMs: 5000 });
+		expect(mixed).toMatchObject({ stdout: "a\nc\n", stderr: "b\n", output: "a\nb\nc\n" });
 		const slow = await conn.exec("sleep", { timeoutMs: 500 });
 		expect(slow).toMatchObject({ code: null, timedOut: true });
 		const controller = new AbortController();
@@ -201,7 +203,7 @@ describe("sudo", () => {
 	test("right password runs the command", async () => {
 		const conn = await makePool().get(spec, prompter());
 		const r = await conn.exec(cmd, { timeoutMs: 5000, sudoPassword: async () => "pw" });
-		expect(r).toMatchObject({ stdout: "root\n", stderr: "", code: 0 });
+		expect(r).toMatchObject({ stdout: "root\n", stderr: "", output: "root\n", code: 0 });
 		conn.close();
 	});
 
@@ -215,7 +217,7 @@ describe("sudo", () => {
 				return "bad";
 			},
 		});
-		expect(r).toMatchObject({ code: null, signal: "SUDO_DENIED", stderr: "Sorry, try again.\n" });
+		expect(r).toMatchObject({ code: null, signal: "SUDO_DENIED", stderr: "Sorry, try again.\n", output: "Sorry, try again.\n" });
 		expect(calls).toBe(1);
 		conn.close();
 	});
@@ -224,11 +226,11 @@ describe("sudo", () => {
 		const rs = `sudo-rs -S -p '${SUDO_PROMPT}' -- sh -c id`;
 		const conn = await makePool().get(spec, prompter());
 		const ok = await conn.exec(rs, { timeoutMs: 5000, sudoPassword: async () => "pw" });
-		expect(ok).toMatchObject({ stdout: "root\n", stderr: "", code: 0 });
+		expect(ok).toMatchObject({ stdout: "root\n", stderr: "", output: "root\n", code: 0 });
 		conn.close();
 		const conn2 = await makePool().get(spec, prompter());
 		const bad = await conn2.exec(rs, { timeoutMs: 5000, sudoPassword: async () => "bad" });
-		expect(bad).toMatchObject({ signal: "SUDO_DENIED", stderr: "Sorry, try again.\n" });
+		expect(bad).toMatchObject({ signal: "SUDO_DENIED", stderr: "Sorry, try again.\n", output: "Sorry, try again.\n" });
 		conn2.close();
 	});
 

@@ -20136,6 +20136,7 @@ function createExec(client) {
       }
       let stdout = "";
       let stderr = "";
+      let output = "";
       let code = null;
       let exitSignal;
       let settled = false;
@@ -20153,6 +20154,7 @@ function createExec(client) {
           timedOut: extra.timedOut ?? false,
           stdout,
           stderr: opts.sudoPassword ? stderr.replace(SUDO_PROMPT_TEXT, "") : stderr,
+          output: opts.sudoPassword ? output.replace(SUDO_PROMPT_TEXT, "") : output,
           durationMs: Date.now() - start
         });
       };
@@ -20189,6 +20191,7 @@ function createExec(client) {
           if (settled)
             return;
           let chunk = decoder.write(data);
+          output += chunk;
           if (which === "stdout")
             stdout += chunk;
           else {
@@ -20686,6 +20689,101 @@ async function openApproval(ctx, req) {
   return result ?? "deny";
 }
 
+// src/ui/run-view.ts
+import { nativeRendering, nativeSupports } from "@oh-my-pi/pi-tui";
+var RUN_STATE = {
+  running: { word: "Running", tone: "pending" },
+  background: { word: "In background", tone: "pending" },
+  done: { word: "Done", tone: "success" },
+  failed: { word: "Failed", tone: "error" },
+  cancelled: { word: "Cancelled", tone: "muted" },
+  "timed-out": { word: "Timed out", tone: "warning" }
+};
+var INPUT_PREVIEW_LINES = 6;
+var OUTPUT_PREVIEW_LINES = 10;
+function runState(d, isPartial) {
+  if (d.async?.state === "running")
+    return "background";
+  if (isPartial)
+    return "running";
+  if (d.signal === "ABORTED" || d.async?.state === "cancelled")
+    return "cancelled";
+  if (d.timedOut)
+    return "timed-out";
+  if (d.signal !== undefined || d.exitCode !== 0)
+    return "failed";
+  return "done";
+}
+function runInput(command, cwd, present, streaming) {
+  const script = command || "\u2026";
+  const presentation = present && nativeRendering() && nativeSupports("shell") ? present(script, streaming) : undefined;
+  if (presentation) {
+    return n("shell", {
+      role: "omp.tool.bash.command",
+      presentation,
+      lang: "bash",
+      liveOrigin: false,
+      stream: streaming,
+      cwd,
+      preview: { lines: INPUT_PREVIEW_LINES }
+    }, undefined, "input");
+  }
+  return n("code", {
+    role: "omp.tool.bash.command",
+    lang: "bash",
+    wrap: true,
+    preview: { lines: INPUT_PREVIEW_LINES },
+    text: (cwd ? `cd ${cwd} && ${script}` : script).trimEnd()
+  }, undefined, "input");
+}
+function runFoot(state, exitCode, elapsedMs, facts) {
+  const { word, tone } = state === "failed" && typeof exitCode === "number" && exitCode !== 0 ? { word: `exit ${exitCode}`, tone: "error" } : RUN_STATE[state];
+  const live = state === "running" || state === "background";
+  const ms = elapsedMs === undefined ? undefined : Math.max(0, Math.round(elapsedMs));
+  return n("row", { role: "omp.run.foot", gap: "sm", align: "center" }, [
+    n("text", { role: "omp.run.state", spans: [{ t: word }], tone }, undefined, "state"),
+    ...ms !== undefined ? [n("elapsed", { role: "omp.run.time", age: ms, format: "short", ...live ? {} : { stopped: ms } }, undefined, "time")] : [],
+    ...facts.length > 0 ? [n("text", { role: "omp.run.facts", spans: facts, wrap: "word" }, undefined, "facts")] : []
+  ], "foot");
+}
+function runCallView(command, cwd, o, present) {
+  return n("col", { role: "omp.run", gap: "none" }, [
+    runInput(command, cwd, present, o.argsComplete === false),
+    ...o.executionStarted ? [runFoot("running", undefined, o.elapsedMs, [])] : []
+  ], "run");
+}
+function runResultView(command, cwd, result, o, present) {
+  const d = result.details;
+  let state = "failed";
+  let output;
+  let exitCode;
+  let elapsed;
+  const facts = [];
+  if ("hostId" in d) {
+    state = runState(d, o.isPartial);
+    output = d.output.trimEnd();
+    exitCode = d.exitCode;
+    elapsed = state === "background" ? undefined : d.durationMs;
+    if (state === "background" && d.async)
+      facts.push({ t: `Job ${d.async.jobId}`, s: "muted" });
+    if (d.truncated) {
+      if (facts.length > 0)
+        facts.push({ t: " \xB7 ", s: "muted" });
+      facts.push({ t: "output truncated", s: "warning" });
+    }
+  } else {
+    output = d.error;
+  }
+  const tone = state === "failed" ? "error" : state === "timed-out" ? "warning" : undefined;
+  return n("col", { role: "omp.run", gap: "none", ...tone ? { tone } : {} }, [
+    runInput(command, cwd, present, false),
+    ...output ? [
+      n("ansi", { role: "omp.tool.bash.output", follow: true, text: output, ...o.expanded ? {} : { preview: { lines: OUTPUT_PREVIEW_LINES } } }, undefined, "output")
+    ] : [],
+    runFoot(state, exitCode, elapsed, facts)
+  ], "run");
+}
+
 // src/ui/line-input.ts
 class LineInput {
   opts;
@@ -20826,6 +20924,7 @@ function errorResult(text) {
 function shape(d, raw) {
   const out = truncateStream(raw.stdout);
   const err = truncateStream(raw.stderr);
+  const all = truncateStream(raw.output);
   return {
     ...d,
     exitCode: raw.code,
@@ -20834,7 +20933,8 @@ function shape(d, raw) {
     durationMs: raw.durationMs,
     stdout: out.text,
     stderr: err.text,
-    truncated: out.truncated || err.truncated
+    output: all.text,
+    truncated: out.truncated || err.truncated || all.truncated
   };
 }
 async function runCommand(rt, ctx, spec, command, opts) {
@@ -20842,6 +20942,7 @@ async function runCommand(rt, ctx, spec, command, opts) {
   const base = { hostId: spec.id, command, cwd: opts.cwd, approvedBy: opts.approvedBy };
   let stdout = "";
   let stderr = "";
+  let output = "";
   let lastUpdate = 0;
   const started = Date.now();
   const inner = opts.cwd ? `cd -- ${shQuote(opts.cwd)} && ${command}` : command;
@@ -20851,6 +20952,7 @@ async function runCommand(rt, ctx, spec, command, opts) {
     timeoutMs: (opts.timeoutSec ?? DEFAULT_TIMEOUT_SEC) * 1000,
     sudoPassword: opts.sudoPassword,
     onData: (which, chunk) => {
+      output += chunk;
       if (which === "stdout")
         stdout += chunk;
       else
@@ -20859,7 +20961,7 @@ async function runCommand(rt, ctx, spec, command, opts) {
       if (!opts.onPartial || now - lastUpdate < UPDATE_INTERVAL_MS)
         return;
       lastUpdate = now;
-      opts.onPartial(shape(base, { code: null, timedOut: false, stdout, stderr, durationMs: now - started }));
+      opts.onPartial(shape(base, { code: null, timedOut: false, stdout, stderr, output, durationMs: now - started }));
     }
   });
   return shape(base, result);
@@ -20867,18 +20969,46 @@ async function runCommand(rt, ctx, spec, command, opts) {
 var lastWarning;
 async function registerExecTool(pi, rt) {
   const z = pi.zod;
-  const [jobs, registry] = await Promise.all([
+  const [jobs, registry, viz, natives] = await Promise.all([
     import("@oh-my-pi/pi-coding-agent/async").then((m) => m, () => {
       return;
     }),
     import("@oh-my-pi/pi-coding-agent/config/registry").then((m) => m, () => {
       return;
+    }),
+    import("@oh-my-pi/pi-coding-agent/tools/shell-viz").then((m) => m, () => {
+      return;
+    }),
+    import("@oh-my-pi/pi-natives").then((m) => m, () => {
+      return;
     })
   ]);
   const setting = (id) => pi.pi?.settings ? registry?.lookup(id)?.get(pi.pi.settings) : undefined;
+  const vizCache = new Map;
+  const present = viz && natives ? (script, streaming) => {
+    if (setting("display.shellVisualization") === false)
+      return;
+    const build = () => {
+      try {
+        return viz.readShellPresentation(new natives.RunTrace(script), viz.defaultShellVizPreferences(), undefined, undefined, streaming);
+      } catch {
+        return null;
+      }
+    };
+    if (streaming)
+      return build() ?? undefined;
+    let p = vizCache.get(script);
+    if (p === undefined) {
+      p = build();
+      if (vizCache.size >= 64)
+        vizCache.clear();
+      vizCache.set(script, p);
+    }
+    return p ?? undefined;
+  } : undefined;
   pi.registerTool({
     name: "ssh_exec",
-    label: "SSH exec",
+    label: "SSH",
     description: "Run one non-interactive command on a remote Host over SSH and return exit status, stdout and stderr. " + "Read-only allowlisted commands (ls, cat, grep, git status, ...) run immediately; any other command, " + "pipelines with redirects or command substitution included, needs the user's approval first. " + "There is no interactive shell, no PTY and no stdin. Output is truncated to the first and last 200 lines. " + "Set sudo: true to run as root; never prefix the command with sudo yourself (there is no TTY for its password prompt). Every sudo command needs the user's approval. " + "Set async: true to run it in the background, like bash.",
     parameters: z.object({
       host: z.string().describe("~/.ssh/config alias or user@host[:port]"),
@@ -20890,6 +21020,7 @@ async function registerExecTool(pi, rt) {
     }),
     loadMode: "essential",
     approval: "read",
+    mergeCallAndResult: true,
     async execute(id, params, signal, onUpdate, ctx) {
       rt.bind(ctx);
       let spec;
@@ -20974,7 +21105,7 @@ async function registerExecTool(pi, rt) {
         }
       };
       const toUpdate = (d) => ({ content: [{ type: "text", text: formatExecText(d) }], details: d });
-      const empty = shape({ hostId: spec.id, command: params.command, cwd: params.cwd, approvedBy }, { code: null, timedOut: false, stdout: "", stderr: "", durationMs: 0 });
+      const empty = shape({ hostId: spec.id, command: params.command, cwd: params.cwd, approvedBy }, { code: null, timedOut: false, stdout: "", stderr: "", output: "", durationMs: 0 });
       const startJob = (mgr, foreground) => {
         let backgrounded = !foreground;
         let latest;
@@ -21052,27 +21183,14 @@ ${notice(jobId)}` : notice(jobId) }],
       }
       return run(signal, (d) => onUpdate?.(toUpdate(d)));
     },
-    renderCall(args) {
-      return txt([
-        { t: `SSH \xB7 ${args.host ?? ""}${args.sudo ? " (sudo)" : ""} `, s: "toolTitle strong" },
-        { t: args.command ?? "" },
-        ...args.cwd ? [{ t: `  in ${args.cwd}`, s: "muted" }] : []
-      ]);
+    renderCall(args, options) {
+      return runCallView(args.command ?? "", args.cwd, options, present);
     },
-    renderResult(result, { expanded }) {
+    renderResult(result, options, _theme, args) {
       const d = result.details;
-      if (!("hostId" in d))
-        return txt([{ t: d.error, s: "error" }]);
-      const all = [d.stdout.trimEnd(), d.stderr.trimEnd()].filter(Boolean).join(`
-`);
-      const out = expanded ? all : all.split(`
-`).slice(-10).join(`
-`);
-      const status = `exit ${d.exitCode ?? d.signal ?? "?"} \xB7 ${(d.durationMs / 1000).toFixed(1)}s` + (d.timedOut ? " \xB7 timed out" : "") + (d.async ? " \xB7 background" : "");
-      return n("col", { gap: "xs" }, [
-        ...out ? [txt(out)] : [],
-        txt([{ t: status, s: result.isError || d.signal !== undefined ? "error" : "muted" }])
-      ]);
+      const command = args?.command ?? ("hostId" in d ? d.command : "");
+      const cwd = args?.cwd ?? ("hostId" in d ? d.cwd : undefined);
+      return runResultView(command, cwd, result, options, present);
     }
   });
 }
