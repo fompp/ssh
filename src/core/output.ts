@@ -11,7 +11,7 @@ export interface ExecDetails {
 	/** stdout and stderr interleaved in arrival order (what the card shows). */
 	output: string;
 	truncated: boolean;
-	approvedBy: "allowlist" | "once" | "host-grant" | "user" | "pi-verdict";
+	approvedBy: "allowlist" | "once" | "host-grant" | "user" | "verdict";
 	async?: { state: "running" | "completed" | "failed" | "cancelled"; jobId: string; type: "ssh" };
 }
 

@@ -4736,7 +4736,7 @@ var require_utils = __commonJS(function(exports, module) {
 
 // node_modules/ssh2/lib/protocol/crypto/poly1305.js
 var require_poly1305 = __commonJS(function(exports, module) {
-  var __dirname = "C:\\Git\\personal\\pi-ssh\\node_modules\\ssh2\\lib\\protocol\\crypto", __filename = "C:\\Git\\personal\\pi-ssh\\node_modules\\ssh2\\lib\\protocol\\crypto\\poly1305.js";
+  var __dirname = "C:\\Users\\f.rapetti\\git\\omp-packages\\pi-ssh\\node_modules\\ssh2\\lib\\protocol\\crypto", __filename = "C:\\Users\\f.rapetti\\git\\omp-packages\\pi-ssh\\node_modules\\ssh2\\lib\\protocol\\crypto\\poly1305.js";
   var createPoly1305 = function() {
     var _scriptDir = typeof document !== "undefined" && document.currentScript ? document.currentScript.src : undefined;
     if (typeof __filename !== "undefined")
@@ -7509,7 +7509,7 @@ ${formatted}-----END ${type} KEY-----`;
 
 // node_modules/ssh2/lib/agent.js
 var require_agent = __commonJS(function(exports, module) {
-  var __dirname = "C:\\Git\\personal\\pi-ssh\\node_modules\\ssh2\\lib";
+  var __dirname = "C:\\Users\\f.rapetti\\git\\omp-packages\\pi-ssh\\node_modules\\ssh2\\lib";
   var { Socket } = __require("net");
   var { Duplex } = __require("stream");
   var { resolve } = __require("path");
@@ -19900,7 +19900,7 @@ async function forgetHostKey(file, hostName, port) {
   const result = removeKnownHosts(text, hostName, port);
   if (result.removed === 0)
     return 0;
-  const tmp = `${file}.pi-ssh.tmp`;
+  const tmp = `${file}.ssh.tmp`;
   await fs2.writeFile(tmp, result.text, { mode: 384 });
   await fs2.rename(tmp, file);
   return result.removed;
@@ -19910,11 +19910,36 @@ async function forgetHostKey(file, hostName, port) {
 import * as fs3 from "fs/promises";
 import * as os2 from "os";
 import * as path3 from "path";
-var defaultRulesPath = () => path3.join(os2.homedir(), ".omp", "agent", "pi-ssh.json");
+var defaultRulesPath = () => path3.join(os2.homedir(), ".omp", "agent", "ssh.json");
 function stringArray(v) {
   return Array.isArray(v) && v.every((x) => typeof x === "string");
 }
+async function migrateLegacyRules(file) {
+  const legacy = path3.join(path3.dirname(file), "pi-ssh.json");
+  try {
+    await fs3.access(file);
+    return null;
+  } catch {}
+  try {
+    await fs3.access(legacy);
+  } catch {
+    return null;
+  }
+  try {
+    await fs3.rename(legacy, file);
+    return null;
+  } catch (e) {
+    return `ssh.json: could not migrate ${legacy} (${e instanceof Error ? e.message : String(e)}) \u2014 rename it manually`;
+  }
+}
 async function loadRules(file) {
+  const migration = await migrateLegacyRules(file);
+  const rules = await readRules(file);
+  if (migration)
+    rules.warning = rules.warning ? `${rules.warning}; ${migration}` : migration;
+  return rules;
+}
+async function readRules(file) {
   const builtin = { allow: [...BUILTIN_ALLOW], deny: [...BUILTIN_DENY] };
   let text;
   try {
@@ -19922,21 +19947,21 @@ async function loadRules(file) {
   } catch (e) {
     if (e instanceof Error && "code" in e && e.code === "ENOENT")
       return builtin;
-    return { ...builtin, warning: `pi-ssh.json ignored: ${e instanceof Error ? e.message : String(e)}` };
+    return { ...builtin, warning: `ssh.json ignored: ${e instanceof Error ? e.message : String(e)}` };
   }
   let parsed;
   try {
     parsed = JSON.parse(text);
   } catch (e) {
-    return { ...builtin, warning: `pi-ssh.json ignored: invalid JSON (${e instanceof Error ? e.message : String(e)})` };
+    return { ...builtin, warning: `ssh.json ignored: invalid JSON (${e instanceof Error ? e.message : String(e)})` };
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    return { ...builtin, warning: "pi-ssh.json ignored: top level must be an object" };
+    return { ...builtin, warning: "ssh.json ignored: top level must be an object" };
   }
   const allow = "allow" in parsed ? parsed.allow : [];
   const deny = "deny" in parsed ? parsed.deny : [];
   if (!stringArray(allow) || !stringArray(deny)) {
-    return { ...builtin, warning: "pi-ssh.json ignored: allow and deny must be arrays of strings" };
+    return { ...builtin, warning: "ssh.json ignored: allow and deny must be arrays of strings" };
   }
   return {
     allow: [...new Set([...builtin.allow, ...allow])],
@@ -20121,8 +20146,8 @@ async function runTransfer(conn, plan, onProgress, signal) {
 var import_ssh2 = __toESM(require_lib2(), 1);
 import * as fs5 from "fs/promises";
 import { StringDecoder } from "string_decoder";
-var SUDO_PROMPT = "[pi-ssh:sudo-password]";
-var SUDO_PROMPT_TEXT = /(?:\[sudo: )?\[pi-ssh:sudo-password\](?:\] [^\r\n]*?: ?)?/g;
+var SUDO_PROMPT = "[ssh:sudo-password]";
+var SUDO_PROMPT_TEXT = /(?:\[sudo: )?\[ssh:sudo-password\](?:\] [^\r\n]*?: ?)?/g;
 var MAX_STREAM_CHARS = 32 * 1024 * 1024;
 var PASSWORD_TRIES = 3;
 function createExec(client) {
@@ -20517,7 +20542,7 @@ async function requestSshVerdict(events, review, ctx, toolCallId, signal) {
   let claims = 0;
   let decide;
   try {
-    events?.emit("pi-verdict:ssh-authorize:v1", {
+    events?.emit("verdict:ssh-authorize:v1", {
       review,
       ctx,
       toolCallId,
@@ -21044,7 +21069,7 @@ async function registerExecTool(pi, rt) {
       }, ctx, id, signal);
       if (delegated?.kind === "deny")
         return errorResult(delegated.reason);
-      let approvedBy = "pi-verdict";
+      let approvedBy = "verdict";
       if (!delegated) {
         const rules = await loadRules(rt.rulesPath);
         if (rules.warning && rules.warning !== lastWarning && ctx.hasUI)
@@ -21634,7 +21659,7 @@ async function openHostKey(ctx, info) {
 }
 
 // src/ui/widget.ts
-var KEY = "pi-ssh";
+var KEY = "ssh";
 var MIN_RENDER_INTERVAL_MS = 200;
 var CLEAR_DELAY_MS = 3000;
 var transferArrow = (t) => t.direction === "upload" ? "\u2191" : "\u2193";
@@ -21692,7 +21717,7 @@ function syncProgressWidget(ctx, tracker) {
 }
 
 // src/runtime.ts
-var STATUS_KEY = "pi-ssh";
+var STATUS_KEY = "ssh";
 function createRuntime() {
   const home = os4.homedir();
   const sshDir = path7.join(home, ".ssh");
@@ -22466,7 +22491,7 @@ function buildPane(refresh, done, model, opts) {
       ]) {
         ruleBody.push(n("table", {
           cols: [{ id: "rule", head, grow: 1 }, { id: "source", head: "Source" }],
-          rows: rows.map((r) => ({ id: r.rule, cells: { rule: r.rule, source: r.builtin ? "built-in" : "pi-ssh.json" } }))
+          rows: rows.map((r) => ({ id: r.rule, cells: { rule: r.rule, source: r.builtin ? "built-in" : "ssh.json" } }))
         }, undefined, key));
       }
     }
@@ -22535,7 +22560,7 @@ async function piSsh(pi) {
   registerHostsTool(pi, rt);
   await registerExecTool(pi, rt);
   registerTransferTool(pi, rt);
-  pi.events?.on("pi-ssh:verdict-delegates:v1", (event) => {
+  pi.events?.on("ssh:verdict-delegates:v1", (event) => {
     if (event.toolName === "ssh_exec" || event.toolName === "ssh_transfer")
       event.claim();
   });
@@ -22548,7 +22573,7 @@ async function piSsh(pi) {
     getArgumentCompletions: (prefix) => completions(prefix),
     async handler(args, ctx) {
       if (!ctx.hasUI) {
-        ctx.ui.notify("pi-ssh needs the interactive UI", "error");
+        ctx.ui.notify("ssh needs the interactive UI", "error");
         return;
       }
       rt.bind(ctx);

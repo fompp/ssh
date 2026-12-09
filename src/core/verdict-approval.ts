@@ -19,7 +19,7 @@ export async function requestSshVerdict(
 	let claims = 0;
 	let decide: (() => Promise<SshVerdict>) | undefined;
 	try {
-		events?.emit("pi-verdict:ssh-authorize:v1", {
+		events?.emit("verdict:ssh-authorize:v1", {
 			review, ctx, toolCallId, signal,
 			claim: (callback: () => Promise<SshVerdict>) => { claims++; decide = callback; },
 		});

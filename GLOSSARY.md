@@ -1,6 +1,6 @@
-# pi-ssh glossary
+# ssh glossary
 
-Domain language for the pi-ssh omp extension.
+Domain language for the ssh omp extension.
 
 - **Host**: a named SSH target: an alias from the user's SSH config, or an ad-hoc `user@host[:port]`.
 - **Connection**: a live, authenticated link to one Host, reused by every Remote Command and Transfer to that Host until disconnected or the omp session ends.

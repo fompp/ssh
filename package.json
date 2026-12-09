@@ -1,6 +1,6 @@
 {
-  "name": "@frapetti-dev/pi-ssh",
-  "version": "0.6.1",
+  "name": "@fompp/ssh",
+  "version": "0.7.0",
   "description": "Safe SSH connect, remote commands and file transfer for omp",
   "author": "frapetti-dev (https://github.com/frapetti-dev)",
   "type": "module",
@@ -19,13 +19,11 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/frapetti-dev/ppi-ssh.git"
+    "url": "git+https://github.com/fompp/ssh.git"
   },
-  "homepage": "https://github.com/frapetti-dev/ppi-ssh#readme",
-  "bugs": "https://github.com/frapetti-dev/ppi-ssh/issues",
-  "publishConfig": {
-    "registry": "https://npm.pkg.github.com"
-  },
+  "homepage": "https://github.com/fompp/ssh#readme",
+  "bugs": "https://github.com/fompp/ssh/issues",
+  "publishConfig": { "access": "public" },
   "omp": {
     "extensions": ["./dist/index.js"]
   },

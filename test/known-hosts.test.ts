@@ -72,7 +72,7 @@ describe("known_hosts", () => {
 
 	test("line format and append", async () => {
 		expect(knownHostsLine("H", 22, key)).toBe(`h ssh-ed25519 ${b64(key)}\n`);
-		const dir = await fs.mkdtemp(path.join(os.tmpdir(), "pi-ssh-kh-"));
+		const dir = await fs.mkdtemp(path.join(os.tmpdir(), "ssh-kh-"));
 		const file = path.join(dir, "sub", "known_hosts");
 		await appendKnownHost(file, "h", 2222, key);
 		await appendKnownHost(file, "h2", 22, key);
@@ -129,7 +129,7 @@ describe("forgetting host keys", () => {
 	});
 
 	test("forgetHostKey on a missing file returns 0 and creates nothing", async () => {
-		const dir = await fs.mkdtemp(path.join(os.tmpdir(), "pi-ssh-kh-"));
+		const dir = await fs.mkdtemp(path.join(os.tmpdir(), "ssh-kh-"));
 		const file = path.join(dir, "known_hosts");
 		expect(await forgetHostKey(file, "h", 22)).toBe(0);
 		expect(await fs.readdir(dir)).toEqual([]);
@@ -137,7 +137,7 @@ describe("forgetting host keys", () => {
 	});
 
 	test("forgetHostKey rewrites the file and leaves no temp file", async () => {
-		const dir = await fs.mkdtemp(path.join(os.tmpdir(), "pi-ssh-kh-"));
+		const dir = await fs.mkdtemp(path.join(os.tmpdir(), "ssh-kh-"));
 		const file = path.join(dir, "known_hosts");
 		await fs.writeFile(file, `h ssh-ed25519 ${k}\nkeep ssh-ed25519 ${k}\n`);
 		expect(await forgetHostKey(file, "h", 22)).toBe(1);

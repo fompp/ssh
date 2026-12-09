@@ -10,7 +10,7 @@ import { openHostKey } from "./ui/hostkey";
 import { openSecret } from "./ui/secret";
 import { syncProgressWidget } from "./ui/widget";
 
-const STATUS_KEY = "pi-ssh";
+const STATUS_KEY = "ssh";
 
 /** Process-wide state shared by tools and commands. No I/O happens until first use. */
 export interface Runtime {

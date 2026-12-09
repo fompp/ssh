@@ -4,7 +4,7 @@ import type { TransferState, TransferTracker } from "../core/progress";
 import { humanBytes } from "../core/output";
 import { fit } from "./nodes";
 
-const KEY = "pi-ssh";
+const KEY = "ssh";
 const MIN_RENDER_INTERVAL_MS = 200;
 const CLEAR_DELAY_MS = 3000;
 

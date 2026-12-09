@@ -87,7 +87,7 @@ describe("new hosts", () => {
 	});
 
 	test("appended block resolves, even when the file lacks a trailing newline", async () => {
-		const dir = await fs.mkdtemp(path.join(os.tmpdir(), "pi-ssh-cfg-"));
+		const dir = await fs.mkdtemp(path.join(os.tmpdir(), "ssh-cfg-"));
 		const file = path.join(dir, "ssh", "config");
 		await fs.mkdir(path.dirname(file));
 		await fs.writeFile(file, "Host old\n  HostName old.example.com");
@@ -104,7 +104,7 @@ describe("new hosts", () => {
 	});
 
 	test("an IdentityFile containing a space is quoted and resolves unquoted", async () => {
-		const dir = await fs.mkdtemp(path.join(os.tmpdir(), "pi-ssh-cfg-"));
+		const dir = await fs.mkdtemp(path.join(os.tmpdir(), "ssh-cfg-"));
 		const file = path.join(dir, "config");
 		await appendConfigHost(file, { ...base, identityFile: "C:/Users/a b/key" });
 		const text = await fs.readFile(file, "utf8");

@@ -20,7 +20,7 @@ export default async function piSsh(pi: ExtensionAPI): Promise<void> {
 	registerHostsTool(pi, rt);
 	await registerExecTool(pi, rt);
 	registerTransferTool(pi, rt);
-	pi.events?.on("pi-ssh:verdict-delegates:v1", (event: { toolName: string; claim: () => void }) => {
+	pi.events?.on("ssh:verdict-delegates:v1", (event: { toolName: string; claim: () => void }) => {
 		if (event.toolName === "ssh_exec" || event.toolName === "ssh_transfer") event.claim();
 	});
 
@@ -34,7 +34,7 @@ export default async function piSsh(pi: ExtensionAPI): Promise<void> {
 		getArgumentCompletions: prefix => completions(prefix),
 		async handler(args, ctx) {
 			if (!ctx.hasUI) {
-				ctx.ui.notify("pi-ssh needs the interactive UI", "error");
+				ctx.ui.notify("ssh needs the interactive UI", "error");
 				return;
 			}
 			rt.bind(ctx);

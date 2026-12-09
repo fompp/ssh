@@ -213,7 +213,7 @@ export async function registerExecTool(pi: ExtensionAPI, rt: Runtime): Promise<v
 				...(params.sudo ? { requiredReason: "runs as root via sudo" } : {}),
 			}, ctx, id, signal);
 			if (delegated?.kind === "deny") return errorResult(delegated.reason);
-			let approvedBy: ExecDetails["approvedBy"] = "pi-verdict";
+			let approvedBy: ExecDetails["approvedBy"] = "verdict";
 			if (!delegated) {
 				const rules = await loadRules(rt.rulesPath);
 				if (rules.warning && rules.warning !== lastWarning && ctx.hasUI) ctx.ui.notify(rules.warning, "warning");

@@ -184,7 +184,7 @@ export async function forgetHostKey(file: string, hostName: string, port: number
 	}
 	const result = removeKnownHosts(text, hostName, port);
 	if (result.removed === 0) return 0;
-	const tmp = `${file}.pi-ssh.tmp`;
+	const tmp = `${file}.ssh.tmp`;
 	await fs.writeFile(tmp, result.text, { mode: 0o600 });
 	await fs.rename(tmp, file);
 	return result.removed;

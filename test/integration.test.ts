@@ -50,7 +50,7 @@ function prompter(over: Partial<Prompter> = {}): Prompter & { hostKeyCalls: numb
 }
 
 beforeAll(async () => {
-	tmp = await fs.mkdtemp(path.join(os.tmpdir(), "pi-ssh-it-"));
+	tmp = await fs.mkdtemp(path.join(os.tmpdir(), "ssh-it-"));
 	serverRoot = path.join(tmp, "server");
 	await fs.mkdir(serverRoot);
 	knownHosts = path.join(tmp, "known_hosts");
@@ -328,7 +328,7 @@ describe("agent SSH authorization", () => {
 		let dialogs = 0;
 		const events = {
 			emit(channel: string, request: Request) {
-				if (channel === "pi-verdict:ssh-authorize:v1") {
+				if (channel === "verdict:ssh-authorize:v1") {
 					requests.push(request);
 					listener?.(request);
 				}
@@ -389,7 +389,7 @@ describe("agent SSH authorization", () => {
 	test("allow executes once with provider provenance and sudo review is mandatory", async () => {
 		const h = await harness(allow);
 		const result = await h.exec("echo hi");
-		expect(result.details).toMatchObject({ approvedBy: "pi-verdict", stdout: "hi\n", exitCode: 0 });
+		expect(result.details).toMatchObject({ approvedBy: "verdict", stdout: "hi\n", exitCode: 0 });
 		expect(h.requests[0].review.input).toMatchObject({ timeoutSec: 120, sudo: false, async: false });
 		const blocked = await harness(deny);
 		await blocked.exec("echo hi", undefined, { sudo: true });

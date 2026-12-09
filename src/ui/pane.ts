@@ -658,7 +658,7 @@ export function buildPane(
 						"table",
 						{
 							cols: [{ id: "rule", head, grow: 1 }, { id: "source", head: "Source" }],
-							rows: rows.map(r => ({ id: r.rule, cells: { rule: r.rule, source: r.builtin ? "built-in" : "pi-ssh.json" } })),
+							rows: rows.map(r => ({ id: r.rule, cells: { rule: r.rule, source: r.builtin ? "built-in" : "ssh.json" } })),
 						},
 						undefined,
 						key,

@@ -1,4 +1,4 @@
-# pi-ssh
+# ssh
 
 Safe SSH for [omp](https://github.com/can1357/oh-my-pi): connect to Hosts, run remote commands and transfer files, from the agent or from `/ssh-manager`.
 
@@ -19,8 +19,8 @@ Safe SSH for [omp](https://github.com/can1357/oh-my-pi): connect to Hosts, run r
 Requires [Bun](https://bun.sh) and omp.
 
 ```sh
-git clone <repo-url> pi-ssh
-cd pi-ssh
+git clone <repo-url> ssh
+cd ssh
 bun install
 omp plugin link .
 ```
@@ -50,14 +50,14 @@ Transfers: uploads always ask. Downloads ask when a local file would be overwrit
 
 | Command | Description |
 | --- | --- |
-| `/ssh-manager [host]` | Open the Connection Manager, a persistent screen with tabs **Hosts · Transfers · Security** (`1`/`2`/`3`). Hosts: filter, connect, disconnect, run, upload, download, forget a stored host key, revoke a grant, add a host (optionally saved to `~/.ssh/config`). Transfers: live progress and the last 20 finished. Security: Host Grants and the effective allow/deny rules. In Tern, *Shell in split* opens system `ssh` in a new pane and *Open rules file* opens `pi-ssh.json`; outside Tern the screen falls back to plain lines and keys. omp's built-in `/ssh` always takes precedence over extension commands, so this one is not named `/ssh`. |
+| `/ssh-manager [host]` | Open the Connection Manager, a persistent screen with tabs **Hosts · Transfers · Security** (`1`/`2`/`3`). Hosts: filter, connect, disconnect, run, upload, download, forget a stored host key, revoke a grant, add a host (optionally saved to `~/.ssh/config`). Transfers: live progress and the last 20 finished. Security: Host Grants and the effective allow/deny rules. In Tern, *Shell in split* opens system `ssh` in a new pane and *Open rules file* opens `ssh.json`; outside Tern the screen falls back to plain lines and keys. omp's built-in `/ssh` always takes precedence over extension commands, so this one is not named `/ssh`. |
 | `/ssh-disconnect [host\|all]` | Close one or all Connections. |
 
 Commands you type in the manager run without the allowlist gate; transfers ask only on overwrite.
 
 ## Configuration
 
-Optional `~/.omp/agent/pi-ssh.json` extends the built-in rules and is reloaded on every `ssh_exec` call:
+Optional `~/.omp/agent/ssh.json` extends the built-in rules and is reloaded on every `ssh_exec` call:
 
 ```json
 {

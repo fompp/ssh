@@ -12,9 +12,9 @@ export interface Prompter {
 }
 
 /** Passed to `sudo -p`; seeing it on stderr means sudo is waiting for the password on stdin. */
-export const SUDO_PROMPT = "[pi-ssh:sudo-password]";
+export const SUDO_PROMPT = "[ssh:sudo-password]";
 /** SUDO_PROMPT as printed: verbatim (sudo) or wrapped as `[sudo: <prompt>] Password: ` (sudo-rs). */
-const SUDO_PROMPT_TEXT = /(?:\[sudo: )?\[pi-ssh:sudo-password\](?:\] [^\r\n]*?: ?)?/g;
+const SUDO_PROMPT_TEXT = /(?:\[sudo: )?\[ssh:sudo-password\](?:\] [^\r\n]*?: ?)?/g;
 
 export interface ExecOptions {
 	signal?: AbortSignal;
