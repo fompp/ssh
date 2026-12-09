@@ -23,7 +23,7 @@
   },
   "homepage": "https://github.com/fompp/ssh#readme",
   "bugs": "https://github.com/fompp/ssh/issues",
-  "publishConfig": { "access": "public" },
+  "publishConfig": { "registry": "https://npm.pkg.github.com" },
   "omp": {
     "extensions": ["./dist/index.js"]
   },
